@@ -1,0 +1,80 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-27 08:30:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sequence",
+  "service_period",
+  "arabic_label",
+  "english_label",
+  "gregorian_date",
+  "hijri_day",
+  "hijri_month",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "service_period",
+   "fieldtype": "Link",
+   "label": "Service Period",
+   "options": "Catering Service Period",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "arabic_label",
+   "fieldtype": "Data",
+   "label": "Arabic Label",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "english_label",
+   "fieldtype": "Data",
+   "label": "English Label"
+  },
+  {
+   "fieldname": "gregorian_date",
+   "fieldtype": "Date",
+   "label": "Gregorian Date",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hijri_day",
+   "fieldtype": "Int",
+   "label": "Hijri Day"
+  },
+  {
+   "fieldname": "hijri_month",
+   "fieldtype": "Data",
+   "label": "Hijri Month"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  }
+ ],
+ "links": [],
+ "modified": "2026-08-29 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Season Day",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1
+}

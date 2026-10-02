@@ -1,0 +1,146 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:season_name",
+ "creation": "2026-05-17 11:34:20.601640",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "season_tab",
+  "season_information_section",
+  "is_active",
+  "season_name",
+  "season_name_arabic",
+  "season_type",
+  "hijri_year",
+  "season_col",
+  "start_date",
+  "end_date",
+  "sort_order",
+  "days_tab",
+  "service_days_section",
+  "service_days",
+  "season_notes_tab",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "season_tab",
+   "fieldtype": "Tab Break",
+   "label": "Season"
+  },
+  {
+   "fieldname": "season_information_section",
+   "fieldtype": "Section Break",
+   "label": "Season Information"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active"
+  },
+  {
+   "fieldname": "season_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Season Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "season_name_arabic",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Season Name Arabic"
+  },
+  {
+   "fieldname": "season_type",
+   "fieldtype": "Select",
+   "label": "Season Type",
+   "options": "Hajj\nRamadan\nContract\nCustom",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hijri_year",
+   "fieldtype": "Int",
+   "label": "Hijri Year"
+  },
+  {
+   "fieldname": "season_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Start Date"
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "End Date"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort Order"
+  },
+  {
+   "fieldname": "days_tab",
+   "fieldtype": "Tab Break",
+   "label": "Service Days"
+  },
+  {
+   "fieldname": "service_days_section",
+   "fieldtype": "Section Break",
+   "label": "Operational Service Days"
+  },
+  {
+   "fieldname": "service_days",
+   "fieldtype": "Table",
+   "label": "Service Days",
+   "options": "Catering Season Day"
+  },
+  {
+   "fieldname": "season_notes_tab",
+   "fieldtype": "Tab Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-08-29 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Season",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "search_fields": "season_name,season_name_arabic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,338 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-29 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "basic_tab",
+  "profile_section",
+  "is_active",
+  "profile_name",
+  "dish",
+  "is_default",
+  "profile_col",
+  "driver_item",
+  "driver_specification",
+  "workstation",
+  "driver_demand_section",
+  "driver_serving_qty",
+  "driver_serving_uom",
+  "driver_serving_for_qty",
+  "driver_demand_col",
+  "driver_serving_for_uom",
+  "driver_batch_qty",
+  "driver_batch_uom",
+  "driver_pack_content_qty",
+  "driver_pack_content_uom",
+  "batch_tab",
+  "batch_section",
+  "batch_policy",
+  "duration_minutes",
+  "temperature",
+  "batch_col",
+  "output_qty_per_batch",
+  "output_uom",
+  "driver_packaging_section",
+  "driver_purchase_uom",
+  "driver_purchase_content_qty",
+  "driver_purchase_content_uom",
+  "driver_purchase_rounding",
+  "driver_packaging_col",
+  "driver_issue_uom",
+  "driver_issue_content_qty",
+  "driver_issue_content_uom",
+  "driver_issue_rounding",
+  "materials_tab",
+  "materials_section",
+  "materials",
+  "notes_section",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "basic_tab",
+   "fieldtype": "Tab Break",
+   "label": "Basic"
+  },
+  {
+   "fieldname": "profile_section",
+   "fieldtype": "Section Break",
+   "label": "Profile"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "profile_name",
+   "fieldtype": "Data",
+   "label": "Profile Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dish",
+   "fieldtype": "Link",
+   "label": "Dish",
+   "options": "Catering Dish",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Default Profile",
+   "default": "0"
+  },
+  {
+   "fieldname": "profile_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_item",
+   "fieldtype": "Link",
+   "label": "Main / Driver Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "driver_specification",
+   "fieldtype": "Data",
+   "label": "Driver Specification",
+   "description": "Example: Chicken 900g. Use Item Variants when available."
+  },
+  {
+   "fieldname": "workstation",
+   "fieldtype": "Link",
+   "label": "Workstation",
+   "options": "Workstation",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "driver_demand_section",
+   "fieldtype": "Section Break",
+   "label": "Driver Demand"
+  },
+  {
+   "fieldname": "driver_serving_qty",
+   "fieldtype": "Float",
+   "label": "Driver Qty",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_serving_uom",
+   "fieldtype": "Link",
+   "label": "Driver UOM",
+   "options": "UOM",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_serving_for_qty",
+   "fieldtype": "Float",
+   "label": "For Qty",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_demand_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_serving_for_uom",
+   "fieldtype": "Link",
+   "label": "For UOM",
+   "options": "UOM",
+   "default": "Person",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_batch_qty",
+   "fieldtype": "Float",
+   "label": "Driver Qty per Full Batch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_batch_uom",
+   "fieldtype": "Link",
+   "label": "Driver Batch UOM",
+   "options": "UOM",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_pack_content_qty",
+   "fieldtype": "Float",
+   "label": "Driver Base Qty in 1 Batch UOM",
+   "description": "Only needed when the batch UOM differs from the driver serving UOM. Example: pieces in one carton."
+  },
+  {
+   "fieldname": "driver_pack_content_uom",
+   "fieldtype": "Link",
+   "label": "Driver Pack Content UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "batch_tab",
+   "fieldtype": "Tab Break",
+   "label": "Batch & Output"
+  },
+  {
+   "fieldname": "batch_section",
+   "fieldtype": "Section Break",
+   "label": "Full Batch"
+  },
+  {
+   "fieldname": "batch_policy",
+   "fieldtype": "Select",
+   "label": "Batch Policy",
+   "options": "Full Batch Only\nPartial Batch Allowed",
+   "default": "Full Batch Only",
+   "reqd": 1
+  },
+  {
+   "fieldname": "duration_minutes",
+   "fieldtype": "Int",
+   "label": "Time per Batch (min)"
+  },
+  {
+   "fieldname": "batch_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "output_qty_per_batch",
+   "fieldtype": "Float",
+   "label": "Output Qty per Batch",
+   "description": "Optional. Enter when the confirmed full-batch yield is known; leave blank to calculate materials, purchase/issue and runs without output."
+  },
+  {
+   "fieldname": "output_uom",
+   "fieldtype": "Link",
+   "label": "Output UOM",
+   "options": "UOM",
+   "description": "Optional. Required only when Output Qty per Batch is entered."
+  },
+  {
+   "fieldname": "driver_packaging_section",
+   "fieldtype": "Section Break",
+   "label": "Driver Purchase / Issue (Optional)"
+  },
+  {
+   "fieldname": "driver_purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "driver_purchase_content_qty",
+   "fieldtype": "Float",
+   "label": "Driver Base Qty in 1 Purchase UOM"
+  },
+  {
+   "fieldname": "driver_purchase_content_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Content UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "driver_purchase_rounding",
+   "fieldtype": "Select",
+   "label": "Purchase Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact"
+  },
+  {
+   "fieldname": "driver_packaging_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_issue_uom",
+   "fieldtype": "Link",
+   "label": "Issue UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "driver_issue_content_qty",
+   "fieldtype": "Float",
+   "label": "Driver Base Qty in 1 Issue UOM"
+  },
+  {
+   "fieldname": "driver_issue_content_uom",
+   "fieldtype": "Link",
+   "label": "Issue Content UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "driver_issue_rounding",
+   "fieldtype": "Select",
+   "label": "Issue Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact"
+  },
+  {
+   "fieldname": "materials_tab",
+   "fieldtype": "Tab Break",
+   "label": "Batch Materials"
+  },
+  {
+   "fieldname": "materials_section",
+   "fieldtype": "Section Break",
+   "label": "Dependent Materials per Full Batch"
+  },
+  {
+   "fieldname": "materials",
+   "fieldtype": "Table",
+   "label": "Materials",
+   "options": "Catering Production Profile Material"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "temperature",
+   "fieldtype": "Float",
+   "label": "Temperature (°C)",
+   "description": "Target temperature for this full-batch profile."
+  }
+ ],
+ "links": [],
+ "modified": "2026-08-29 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Production Profile",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "allow_import": 1,
+ "autoname": "field:profile_name",
+ "track_changes": 1,
+ "search_fields": "profile_name,dish,driver_item"
+}

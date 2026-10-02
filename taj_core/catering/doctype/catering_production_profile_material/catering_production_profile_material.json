@@ -1,0 +1,144 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-29 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "material_item",
+  "qty_per_batch",
+  "uom",
+  "include_in_purchase",
+  "include_in_issue",
+  "purchase_section",
+  "purchase_uom",
+  "purchase_content_qty",
+  "purchase_content_uom",
+  "purchase_rounding",
+  "purchase_col",
+  "issue_uom",
+  "issue_content_qty",
+  "issue_content_uom",
+  "issue_rounding",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "material_item",
+   "fieldtype": "Link",
+   "label": "Material Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "qty_per_batch",
+   "fieldtype": "Float",
+   "label": "Qty / Full Batch",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "include_in_purchase",
+   "fieldtype": "Check",
+   "label": "Purchase",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "include_in_issue",
+   "fieldtype": "Check",
+   "label": "Issue",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "purchase_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase"
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "purchase_content_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty in 1 Purchase UOM"
+  },
+  {
+   "fieldname": "purchase_content_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Content UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "purchase_rounding",
+   "fieldtype": "Select",
+   "label": "Purchase Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact"
+  },
+  {
+   "fieldname": "purchase_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "issue_uom",
+   "fieldtype": "Link",
+   "label": "Issue UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "issue_content_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty in 1 Issue UOM"
+  },
+  {
+   "fieldname": "issue_content_uom",
+   "fieldtype": "Link",
+   "label": "Issue Content UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "issue_rounding",
+   "fieldtype": "Select",
+   "label": "Issue Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "links": [],
+ "modified": "2026-08-29 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Production Profile Material",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "grid_page_length": 50
+}

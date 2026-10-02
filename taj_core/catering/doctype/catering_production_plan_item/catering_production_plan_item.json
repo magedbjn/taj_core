@@ -1,0 +1,269 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-27 08:30:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sequence",
+  "row_kind",
+  "dish",
+  "item_code",
+  "item_name",
+  "item_name_arabic",
+  "base_demand_qty",
+  "increase_qty",
+  "effective_demand_qty",
+  "demand_uom",
+  "production_qty",
+  "production_uom",
+  "purchase_qty",
+  "purchase_uom",
+  "purchase_display",
+  "issue_qty",
+  "issue_uom",
+  "issue_display",
+  "rounding_difference_qty",
+  "rounding_difference_uom",
+  "batch_size",
+  "batch_uom",
+  "runs",
+  "hide_runs",
+  "temperature_c",
+  "cooking_time_minutes",
+  "workstation",
+  "output_qty",
+  "output_uom",
+  "note",
+  "exact_qty",
+  "exact_uom",
+  "receiving_qty",
+  "receiving_uom",
+  "receiving_display"
+ ],
+ "fields": [
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "row_kind",
+   "fieldtype": "Select",
+   "label": "Row Kind",
+   "options": "Direct Item\nIngredient\nOutput",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dish",
+   "fieldtype": "Link",
+   "label": "Dish",
+   "options": "Catering Dish",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "item_name_arabic",
+   "fieldtype": "Data",
+   "label": "Item Name Arabic",
+   "read_only": 1
+  },
+  {
+   "fieldname": "base_demand_qty",
+   "fieldtype": "Float",
+   "label": "Base Demand",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "increase_qty",
+   "fieldtype": "Float",
+   "label": "Expected Increase",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_demand_qty",
+   "fieldtype": "Float",
+   "label": "Effective Demand"
+  },
+  {
+   "fieldname": "demand_uom",
+   "fieldtype": "Link",
+   "label": "Demand UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "production_qty",
+   "fieldtype": "Float",
+   "label": "Production Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "production_uom",
+   "fieldtype": "Link",
+   "label": "Production UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "purchase_qty",
+   "fieldtype": "Float",
+   "label": "Purchase Qty"
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "purchase_display",
+   "fieldtype": "Data",
+   "label": "Purchase Display"
+  },
+  {
+   "fieldname": "issue_qty",
+   "fieldtype": "Float",
+   "label": "Issue Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "issue_uom",
+   "fieldtype": "Link",
+   "label": "Issue UOM",
+   "options": "UOM",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "issue_display",
+   "fieldtype": "Data",
+   "label": "Issue Display"
+  },
+  {
+   "fieldname": "rounding_difference_qty",
+   "fieldtype": "Float",
+   "label": "Issue Difference"
+  },
+  {
+   "fieldname": "rounding_difference_uom",
+   "fieldtype": "Link",
+   "label": "Difference UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "batch_size",
+   "fieldtype": "Float",
+   "label": "Batch Size",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "batch_uom",
+   "fieldtype": "Link",
+   "label": "Batch UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "runs",
+   "fieldtype": "Int",
+   "label": "Runs",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hide_runs",
+   "fieldtype": "Check",
+   "label": "Hide Runs"
+  },
+  {
+   "fieldname": "cooking_time_minutes",
+   "fieldtype": "Float",
+   "label": "Time (min)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "workstation",
+   "fieldtype": "Link",
+   "label": "Workstation",
+   "options": "Workstation"
+  },
+  {
+   "fieldname": "output_qty",
+   "fieldtype": "Float",
+   "label": "Output Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "output_uom",
+   "fieldtype": "Link",
+   "label": "Output UOM",
+   "options": "UOM",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "exact_qty",
+   "fieldtype": "Float",
+   "label": "Legacy Effective Qty",
+   "hidden": 1
+  },
+  {
+   "fieldname": "exact_uom",
+   "fieldtype": "Link",
+   "label": "Legacy Demand UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "receiving_qty",
+   "fieldtype": "Float",
+   "label": "Legacy Receiving Qty",
+   "hidden": 1
+  },
+  {
+   "fieldname": "receiving_uom",
+   "fieldtype": "Link",
+   "label": "Legacy Receiving UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "receiving_display",
+   "fieldtype": "Data",
+   "label": "Legacy Receiving Display",
+   "hidden": 1
+  },
+  {
+   "fieldname": "temperature_c",
+   "fieldtype": "Float",
+   "label": "Temperature °C"
+  }
+ ],
+ "links": [],
+ "modified": "2026-08-29 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Production Plan Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1
+}

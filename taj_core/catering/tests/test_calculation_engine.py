@@ -1,0 +1,301 @@
+from taj_core.catering.services.calculation_engine import (
+    _operational_pack_result,
+    apply_expected_increase,
+    calculate_dish_doc,
+    package_result,
+    ratio_qty,
+    round_qty,
+)
+
+
+def test_ratio_by_persons():
+    assert ratio_qty(70, 1, 1) == 70
+    assert ratio_qty(1000, 1, 5) == 200
+
+
+def test_expected_increase_is_separate():
+    effective, increase = apply_expected_increase(70, 70)
+    assert effective == 119
+    assert increase == 49
+
+
+def test_purchase_round_up():
+    r = package_result(119, "Piece", "Carton", 360, "Piece", "Round Up")
+    assert r["qty"] == 1
+    assert r["base_equivalent"] == 360
+
+
+def test_issue_trays_exact():
+    r = package_result(120, "Piece", "Tray", 30, "Piece", "Round Up")
+    assert r["qty"] == 4
+
+
+def test_rounding_helpers():
+    assert round_qty(2.1, "Round Up") == 3
+    assert round_qty(2.9, "Round Down") == 2
+    assert round_qty(2.9, "Exact") == 2.9
+    assert round_qty(2.1, "Half Round") == 2.5
+    assert round_qty(2.5, "Half Round") == 2.5
+    assert round_qty(2.51, "Half Round") == 3.0
+    assert round_qty(1.49, "Nearest Whole") == 1
+    assert round_qty(1.50, "Nearest Whole") == 2
+
+
+def test_pouch_basket_operational_display():
+    r = _operational_pack_result(184.68, "Pouch", "Basket", 32, "Pouch", "Nearest Whole")
+    assert r["qty"] == 6
+    assert r["display"] == "6 Basket -7 Pouch"
+
+    small = _operational_pack_result(7.8, "Pouch", "Basket", 32, "Pouch", "Nearest Whole")
+    assert small["qty"] == 8
+    assert small["uom"] == "Pouch"
+    assert small["display"] == "8 Pouch"
+
+
+def test_chicken_rendang_historical_parity():
+    dish = {
+        "name": "Chicken Rendang",
+        "dish_name": "Chicken Rendang",
+        "production_mode": "Batch Cook",
+        "batch_policy": "Partial Batch Allowed",
+        "expected_increase_percent": 0,
+        "default_workstation": "Kettle",
+        "workstation_load_qty": 300,
+        "output_uom": "Chafing Dish",
+        "output_container_capacity_qty": 7,
+        "output_full_units_only": 1,
+        "materials": [
+            {
+                "material_item": "RAW-0000336",
+                "material_name": "Chicken&bone, cut into 12 pieces",
+                "material_role": "Main Driver",
+                "calculation_basis": "Per Person",
+                "qty": 0.144,
+                "uom": "Kg",
+                "for_qty": 1,
+                "for_uom": "Person",
+                "include_in_purchase": 1,
+                "purchase_uom": "Carton",
+                "purchase_pack_qty": 14,
+                "purchase_pack_content_uom": "Kg",
+                "purchase_rounding": "Nearest Whole",
+                "include_in_warehouse_issue": 1,
+                "issue_uom": "Carton",
+                "issue_conversion_qty": 14,
+                "issue_conversion_uom": "Kg",
+                "issue_rounding": "Nearest Whole",
+            },
+            {
+                "material_item": "FG0197P",
+                "material_name": "TH Rendang Sauce",
+                "material_role": "Dependent",
+                "calculation_basis": "Per Person",
+                "qty": 0.060,
+                "uom": "Pouch",
+                "for_qty": 1,
+                "for_uom": "Person",
+                "include_in_purchase": 0,
+                "include_in_warehouse_issue": 1,
+                "issue_uom": "Basket",
+                "issue_conversion_qty": 32,
+                "issue_conversion_uom": "Pouch",
+                "issue_rounding": "Nearest Whole",
+            },
+        ],
+    }
+
+    result = calculate_dish_doc(dish, 3078)
+    assert result["runs"] == 3
+    assert result["output_qty"] == 90
+
+    chicken, sauce = result["rows"]
+    assert chicken["purchase_display"] == "32 Carton"
+    assert chicken["issue_display"] == "32 Carton"
+    assert chicken["batch_display"] == "11 Carton"
+    assert sauce["issue_display"] == "6 Basket -7 Pouch"
+    assert sauce["batch_display"] == "2 Basket -2 Pouch"
+
+
+def test_nasi_putih_main_material_output_parity():
+    dish = {
+        "name": "Nasi Putih",
+        "dish_name": "Nasi Putih",
+        "production_mode": "Batch Cook",
+        "recipe_method": "Main Material Output",
+        "default_workstation": "Rice Steamer",
+        "workstation_load_qty": 20,
+        "output_uom": "Chafing Dish",
+        "output_full_units_only": 1,
+        "materials": [
+            {
+                "material_item": "RAW-0000317",
+                "material_name": "Jasmine Rice",
+                "material_role": "Main Driver",
+                "qty": 0.106,
+                "uom": "Kg",
+                "for_qty": 1,
+                "for_uom": "Person",
+                "qty_per_output": 2.5,
+                "include_in_purchase": 0,
+                "include_in_warehouse_issue": 0,
+            },
+            {
+                "material_item": "RAW-0000046",
+                "material_name": "Tap Water",
+                "material_role": "Dependent",
+                "qty": 0.212,
+                "uom": "Litre",
+                "for_qty": 1,
+                "for_uom": "Person",
+                "qty_per_output": 5,
+                "include_in_purchase": 0,
+                "include_in_warehouse_issue": 0,
+            },
+        ],
+    }
+    result = calculate_dish_doc(dish, 3078)
+    assert result["output_qty"] == 131
+    assert result["runs"] == 7
+    rice, water = result["rows"]
+    assert rice["batch_display"] == "2.5 Kg"
+    assert water["batch_display"] == "5 Litre"
+    assert rice["production_qty"] == 327.5
+    assert water["production_qty"] == 655
+
+
+def test_kabsa_full_batch_without_forced_output():
+    dish = {
+        "name": "Kabsa",
+        "dish_name": "Kabsa",
+        "production_mode": "Batch Cook",
+        "recipe_method": "Full Batch",
+        "default_workstation": "Kettle",
+        "output_uom": "Chafing Dish",
+        "materials": [
+            {
+                "material_item": "RAW-0000317",
+                "material_name": "Jasmine Rice",
+                "material_role": "Main Driver",
+                "calculation_basis": "Per Person",
+                "qty": 0.2,
+                "uom": "Kg",
+                "for_qty": 1,
+                "for_uom": "Person",
+                "full_batch_qty": 25,
+                "full_batch_uom": "Kg",
+                "include_in_purchase": 1,
+                "purchase_uom": "Kg",
+                "purchase_rounding": "Exact",
+                "include_in_warehouse_issue": 1,
+                "issue_uom": "Kg",
+                "issue_rounding": "Exact",
+            },
+            {
+                "material_item": "RAW-0000046",
+                "material_name": "Tap Water",
+                "material_role": "Dependent",
+                "calculation_basis": "Per Full Batch",
+                "qty": 6,
+                "uom": "Litre",
+                "include_in_purchase": 0,
+                "include_in_warehouse_issue": 0,
+            },
+        ],
+    }
+    result = calculate_dish_doc(dish, 100)
+    assert result["runs"] == 1
+    assert result["output_qty"] is None
+    rice, water = result["rows"]
+    assert rice["production_qty"] == 25
+    assert water["production_qty"] == 6
+
+
+def test_boiled_eggs_simple_cook_steam():
+    dish = {
+        "name": "Boiled Eggs",
+        "dish_name": "Boiled Eggs",
+        "production_mode": "Cook / Steam",
+        "serving_qty": 1,
+        "serving_uom": "Piece",
+        "serving_for_qty": 1,
+        "serving_for_uom": "Person",
+        "expected_increase_percent": 70,
+        "purchase_required": 1,
+        "purchase_uom": "Carton",
+        "purchase_pack_qty": 360,
+        "purchase_pack_content_uom": "Piece",
+        "purchase_rounding": "Round Up",
+        "issue_required": 1,
+        "issue_uom": "Tray",
+        "issue_conversion_qty": 30,
+        "issue_conversion_uom": "Piece",
+        "issue_rounding": "Round Up",
+        "output_uom": "Chafing Dish",
+        "output_container_capacity_qty": 60,
+        "output_container_capacity_uom": "Piece",
+        "output_full_units_only": 1,
+        "default_workstation": "Rice Steamer",
+        "workstation_load_qty": 20,
+        "workstation_load_uom": "Chafing Dish",
+    }
+    result = calculate_dish_doc(dish, 70)
+    row = result["rows"][0]
+    assert row["production_qty"] == 120
+    assert row["purchase_qty"] == 1
+    assert row["issue_qty"] == 4
+    assert result["runs"] == 1
+    assert result["output_qty"] == 2
+
+
+def test_cucumber_preparation_output_rounding():
+    dish = {
+        "name": "Cucumbers Prepared",
+        "dish_name": "Cucumbers Prepared",
+        "production_mode": "Preparation Only",
+        "serving_qty": 0.2,
+        "serving_uom": "Kg",
+        "serving_for_qty": 1,
+        "serving_for_uom": "Person",
+        "purchase_required": 1,
+        "purchase_uom": "Kg",
+        "purchase_rounding": "Exact",
+        "issue_required": 1,
+        "issue_uom": "Kg",
+        "issue_rounding": "Exact",
+        "output_uom": "Chafing Dish",
+        "output_container_capacity_qty": 3.5,
+        "output_container_capacity_uom": "Kg",
+        "output_full_units_only": 1,
+    }
+    result = calculate_dish_doc(dish, 1000)
+    assert result["output_qty"] == 58
+    assert result["rows"][0]["production_qty"] == 203
+
+
+def test_ready_pouch_heat_reheat():
+    dish = {
+        "name": "TH Ayam Masak Lemak",
+        "dish_name": "TH Ayam Masak Lemak",
+        "production_mode": "Heat / Reheat",
+        "serving_qty": 1,
+        "serving_uom": "Pouch",
+        "serving_for_qty": 1,
+        "serving_for_uom": "Person",
+        "expected_increase_percent": 20,
+        "purchase_required": 0,
+        "issue_required": 1,
+        "issue_uom": "Basket",
+        "issue_conversion_qty": 56,
+        "issue_conversion_uom": "Pouch",
+        "issue_rounding": "Round Up",
+        "handling_uom": "Basket",
+        "handling_content_qty": 56,
+        "handling_content_uom": "Pouch",
+        "input_qtyuom_same_as_output": 1,
+        "default_workstation": "Rice Steamer",
+        "workstation_load_qty": 12,
+        "workstation_load_uom": "Basket",
+    }
+    result = calculate_dish_doc(dish, 100)
+    assert result["output_qty"] == 3
+    assert result["runs"] == 1

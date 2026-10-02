@@ -1,0 +1,113 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-27 08:30:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sequence",
+  "operation",
+  "workstation",
+  "run_rule",
+  "capacity_basis",
+  "capacity_qty",
+  "capacity_uom",
+  "run_basis_item",
+  "duration_minutes",
+  "time_basis",
+  "temperature",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "default": "10",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "operation",
+   "fieldtype": "Link",
+   "label": "Operation",
+   "options": "Catering Operation",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "workstation",
+   "fieldtype": "Link",
+   "label": "Workstation",
+   "options": "Workstation",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "run_rule",
+   "fieldtype": "Select",
+   "label": "Run Rule",
+   "options": "Capacity\nSingle Run\nNo Run",
+   "default": "Capacity",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "capacity_basis",
+   "fieldtype": "Select",
+   "label": "Capacity Basis",
+   "options": "Output\nInput",
+   "default": "Output"
+  },
+  {
+   "fieldname": "capacity_qty",
+   "fieldtype": "Float",
+   "label": "Capacity Qty"
+  },
+  {
+   "fieldname": "capacity_uom",
+   "fieldtype": "Link",
+   "label": "Capacity UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "run_basis_item",
+   "fieldtype": "Link",
+   "label": "Input Run Basis Item",
+   "options": "Item",
+   "depends_on": "eval:doc.capacity_basis==\"Input\""
+  },
+  {
+   "fieldname": "duration_minutes",
+   "fieldtype": "Float",
+   "label": "Duration Minutes"
+  },
+  {
+   "fieldname": "time_basis",
+   "fieldtype": "Select",
+   "label": "Time Basis",
+   "options": "Per Run\nFixed Operation",
+   "default": "Per Run"
+  },
+  {
+   "fieldname": "temperature",
+   "fieldtype": "Float",
+   "label": "Temperature"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "links": [],
+ "modified": "2026-08-27 08:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Dish Operation",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1
+}

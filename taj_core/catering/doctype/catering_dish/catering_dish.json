@@ -1,0 +1,834 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "field:dish_name",
+ "creation": "2026-05-16 13:01:29.841986",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "basic_tab",
+  "basic_information_section",
+  "is_active",
+  "dish_name",
+  "dish_name_arabic",
+  "default_section",
+  "basic_col",
+  "production_mode",
+  "item_code",
+  "expected_increase_percent",
+  "serving_section",
+  "serving_qty",
+  "serving_uom",
+  "serving_col",
+  "serving_for_qty",
+  "serving_for_uom",
+  "commercial_tab",
+  "purchase_section",
+  "purchase_required",
+  "purchase_uom",
+  "purchase_pack_qty",
+  "purchase_rounding",
+  "purchase_col",
+  "issue_required",
+  "issue_uom",
+  "issue_conversion_qty",
+  "issue_rounding",
+  "kitchen_tab",
+  "kitchen_section",
+  "default_workstation",
+  "recipe_method",
+  "workstation_load_qty",
+  "default_temperature",
+  "kitchen_col",
+  "default_duration_minutes",
+  "handling_section",
+  "handling_uom",
+  "handling_content_qty",
+  "output_section",
+  "output_uom",
+  "output_container_capacity_qty",
+  "output_col",
+  "batch_output_qty_per_batch",
+  "output_optional_section",
+  "output_person_capacity",
+  "output_approx_weight_qty",
+  "output_approx_weight_uom",
+  "notes_section",
+  "cooking_instructions",
+  "recipe_tab",
+  "materials_section",
+  "materials",
+  "preview_tab",
+  "preview_section",
+  "test_person_qty",
+  "show_in_menu_print",
+  "purchase_pack_content_uom",
+  "issue_conversion_uom",
+  "workstation_load_uom",
+  "default_production_profile",
+  "batch_rule_section",
+  "batch_rule_col",
+  "use_additional_materials",
+  "handling_content_uom",
+  "handling_col",
+  "input_qtyuom_same_as_output",
+  "output_container_capacity_uom",
+  "output_full_units_only",
+  "compatibility_section",
+  "batch_policy",
+  "batch_person_capacity",
+  "batch_driver_item",
+  "batch_driver_qty",
+  "batch_driver_uom",
+  "batch_driver_content_qty",
+  "batch_driver_content_uom",
+  "batch_output_uom",
+  "dish_flow",
+  "requires_workstation",
+  "requires_kitchen",
+  "dish_type",
+  "supply_mode",
+  "generate_as_row_type",
+  "main_operation",
+  "default_qty_per_person",
+  "default_uom",
+  "holding_temperature",
+  "holding_duration_minutes",
+  "output_container_uom",
+  "output_rounding_method",
+  "use_full_warehouse_issue_qty",
+  "minimum_issue_fraction",
+  "output_mode",
+  "output_qty",
+  "output_for_qty",
+  "output_for_uom",
+  "align_driver_to_rounded_output",
+  "default_buffet_qty",
+  "operations"
+ ],
+ "fields": [
+  {
+   "fieldname": "basic_tab",
+   "fieldtype": "Tab Break",
+   "label": "Basic"
+  },
+  {
+   "fieldname": "basic_information_section",
+   "fieldtype": "Section Break",
+   "label": "Dish"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dish_name",
+   "fieldtype": "Data",
+   "label": "Dish Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dish_name_arabic",
+   "fieldtype": "Data",
+   "label": "Dish Name Arabic",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "default_section",
+   "fieldtype": "Link",
+   "label": "Default Section",
+   "options": "Catering Menu Section",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "basic_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dish_flow",
+   "fieldtype": "Select",
+   "label": "Dish Flow",
+   "options": "Direct Item\nProduced Dish",
+   "default": "Produced Dish",
+   "reqd": 1,
+   "in_list_view": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "production_mode",
+   "fieldtype": "Select",
+   "label": "Kitchen Process",
+   "options": "No Kitchen\nPreparation Only\nHeat / Reheat\nCook / Steam\nBatch Cook",
+   "default": "No Kitchen",
+   "reqd": 1,
+   "description": "Choose the operational path. Batch Cook is for a produced dish made from multiple recipe materials."
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Stock Item",
+   "options": "Item",
+   "in_list_view": 1,
+   "description": "ERPNext Item used for direct/simple dishes. Leave blank for Batch Cook dishes such as Kabsa or Chicken Rendang; their stock items are entered in Recipe / Materials.",
+   "depends_on": "eval:doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "show_in_menu_print",
+   "fieldtype": "Check",
+   "label": "Show in Menu Print",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "serving_section",
+   "fieldtype": "Section Break",
+   "label": "Serving Rule",
+   "description": "For Batch Cook, the serving rule is entered on the Main Driver material in Recipe / Materials. The dish itself does not need a pre-cooking weight."
+  },
+  {
+   "fieldname": "serving_qty",
+   "fieldtype": "Float",
+   "label": "Serving Qty",
+   "default": "1",
+   "mandatory_depends_on": "eval:doc.production_mode != \"Batch Cook\"",
+   "description": "Quantity required.",
+   "depends_on": "eval:doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "serving_uom",
+   "fieldtype": "Link",
+   "label": "Serving UOM",
+   "options": "UOM",
+   "mandatory_depends_on": "eval:doc.production_mode != \"Batch Cook\"",
+   "description": "Unit of the required quantity.",
+   "depends_on": "eval:doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "serving_for_qty",
+   "fieldtype": "Float",
+   "label": "For Qty",
+   "default": "1",
+   "mandatory_depends_on": "eval:doc.production_mode != \"Batch Cook\"",
+   "description": "Number of persons/units served.",
+   "depends_on": "eval:doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "serving_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "serving_for_uom",
+   "fieldtype": "Link",
+   "label": "For UOM",
+   "options": "UOM",
+   "default": "Person",
+   "mandatory_depends_on": "eval:doc.production_mode != \"Batch Cook\"",
+   "description": "Basis of the serving quantity.",
+   "depends_on": "eval:doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "expected_increase_percent",
+   "fieldtype": "Percent",
+   "label": "Expected Increase %",
+   "default": "0",
+   "description": "Expected increase above the base serving. Keep it separate from Serving Qty."
+  },
+  {
+   "fieldname": "commercial_tab",
+   "fieldtype": "Tab Break",
+   "label": "Purchase & Issue",
+   "depends_on": "eval:doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "purchase_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase / Warehouse Issue",
+   "description": "Purchase rules for simple/direct dishes. Batch Cook purchase rules are entered per recipe material."
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase UOM",
+   "options": "UOM",
+   "depends_on": "eval:doc.purchase_required && doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "purchase_pack_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Purchase UOM",
+   "description": "Base serving quantity contained in one purchase unit. Example: 24 Piece per Carton. Leave blank when Purchase UOM equals Serving UOM.",
+   "depends_on": "eval:doc.purchase_required && doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "purchase_pack_content_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Content UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "purchase_rounding",
+   "fieldtype": "Select",
+   "label": "Purchase Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact",
+   "depends_on": "eval:doc.purchase_required && doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "purchase_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "issue_uom",
+   "fieldtype": "Link",
+   "label": "Issue UOM",
+   "options": "UOM",
+   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "issue_conversion_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Issue UOM",
+   "description": "Base serving quantity contained in one issue unit. Example: 30 Piece per Tray. Leave blank when Issue UOM equals Serving UOM.",
+   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "issue_conversion_uom",
+   "fieldtype": "Link",
+   "label": "Issue Content UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "issue_rounding",
+   "fieldtype": "Select",
+   "label": "Issue Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact",
+   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\""
+  },
+  {
+   "fieldname": "kitchen_tab",
+   "fieldtype": "Tab Break",
+   "label": "Kitchen",
+   "depends_on": "eval:doc.production_mode != \"No Kitchen\""
+  },
+  {
+   "fieldname": "kitchen_section",
+   "fieldtype": "Section Break",
+   "label": "Kitchen Process"
+  },
+  {
+   "fieldname": "default_workstation",
+   "fieldtype": "Link",
+   "label": "Workstation",
+   "options": "Workstation",
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\"",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\""
+  },
+  {
+   "fieldname": "recipe_method",
+   "fieldtype": "Select",
+   "label": "Recipe Method",
+   "options": "Full Batch\nMain Material Output\nTotal Recipe Load",
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\"",
+   "description": "Full Batch = whole Kettle recipe (Kabsa). Main Material Output = main ingredient determines final containers (rice recipes). Total Recipe Load = total recipe quantities determine Kettle runs/output (Chicken Rendang legacy parity)."
+  },
+  {
+   "fieldname": "default_duration_minutes",
+   "fieldtype": "Int",
+   "label": "Time / Run or Batch (min)",
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\""
+  },
+  {
+   "fieldname": "kitchen_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_production_profile",
+   "fieldtype": "Link",
+   "label": "Variant Production Profile (Optional)",
+   "options": "Catering Production Profile",
+   "description": "Use only when the same dish needs variant-specific batch recipes, for example Chicken Rendang with different chicken sizes.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_rule_section",
+   "fieldtype": "Section Break",
+   "label": "Batch",
+   "description": "The Main Driver, its serving rule, and its Full Batch quantity are entered in Recipe / Materials.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_policy",
+   "fieldtype": "Select",
+   "label": "Batch Policy",
+   "options": "Full Batch Only\nPartial Batch Allowed",
+   "default": "Full Batch Only",
+   "description": "Full Batch Only: recipe is sized from the Main Driver full-batch rule. Partial Batch Allowed: materials are calculated per person, the last Kettle run may be partial, and Runs/Output use Recipe Load capacities.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_person_capacity",
+   "fieldtype": "Float",
+   "label": "Approx. Persons / Full Batch",
+   "description": "Optional fallback for variable packs. Enter the approximate persons served by one full batch when the Main Driver Batch UOM cannot be converted to its serving UOM. Example: Chicken Rendang with variable chicken pieces per Carton.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_driver_item",
+   "fieldtype": "Link",
+   "label": "Main / Driver Item",
+   "options": "Item",
+   "description": "Material whose demand is calculated from persons and drives the number of full Kettle batches. Example: Jasmine Rice for Kabsa.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_driver_qty",
+   "fieldtype": "Float",
+   "label": "Driver Qty / Full Batch",
+   "description": "Main / Driver Item quantity loaded in one full batch. Example: 25 Kg rice per Kettle.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_driver_uom",
+   "fieldtype": "Link",
+   "label": "Driver Batch UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_rule_col",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_driver_content_qty",
+   "fieldtype": "Float",
+   "label": "Serving Qty in 1 Driver Batch UOM",
+   "description": "Only when Driver Batch UOM differs from Serving UOM. Example: number of chicken Pieces in one Carton.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_driver_content_uom",
+   "fieldtype": "Link",
+   "label": "Driver Batch Content UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "batch_output_qty_per_batch",
+   "fieldtype": "Float",
+   "label": "Output Qty / Full Batch",
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Full Batch\" && doc.output_uom",
+   "description": "Optional exact final output from one full batch."
+  },
+  {
+   "fieldname": "batch_output_uom",
+   "fieldtype": "Link",
+   "label": "Output UOM",
+   "options": "UOM",
+   "description": "Optional. Required only when Output Qty / Full Batch is entered.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "handling_section",
+   "fieldtype": "Section Break",
+   "label": "Heat / Reheat Load",
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\""
+  },
+  {
+   "fieldname": "handling_uom",
+   "fieldtype": "Link",
+   "label": "Load UOM",
+   "options": "UOM",
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\"",
+   "description": "Example: Basket.",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\""
+  },
+  {
+   "fieldname": "handling_content_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Load UOM",
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\"",
+   "description": "Example: 56 Pouch per Basket. The base UOM is the Serving UOM.",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\""
+  },
+  {
+   "fieldname": "handling_content_uom",
+   "fieldtype": "Link",
+   "label": "Handling Content UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "handling_col",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "fieldname": "input_qtyuom_same_as_output",
+   "fieldtype": "Check",
+   "label": "Output Same as Kitchen Input",
+   "default": "1",
+   "description": "Example: 13 Basket enter the steamer and 13 Basket leave it.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_section",
+   "fieldtype": "Section Break",
+   "label": "Output After Kitchen",
+   "depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\"",
+   "description": "For Batch Cook this describes the final cooked dish after production, not the raw materials before cooking."
+  },
+  {
+   "fieldname": "output_uom",
+   "fieldtype": "Link",
+   "label": "Output UOM",
+   "options": "UOM",
+   "depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\"",
+   "description": "Final production unit, for example Chafing Dish.",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\""
+  },
+  {
+   "fieldname": "output_container_capacity_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Output UOM",
+   "depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\")",
+   "description": "For simple dishes: base quantity in one output unit. For Total Recipe Load: recipe load represented by one Output UOM (e.g. 7 per Chafing Dish).",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\")"
+  },
+  {
+   "fieldname": "output_container_capacity_uom",
+   "fieldtype": "Link",
+   "label": "Output Content UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_optional_section",
+   "fieldtype": "Section Break",
+   "label": "Optional Output Details",
+   "collapsible": 1,
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.output_uom"
+  },
+  {
+   "fieldname": "output_person_capacity",
+   "fieldtype": "Float",
+   "label": "Approx. Persons / Output",
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.output_uom",
+   "description": "Optional approximate serving capacity of one final output unit."
+  },
+  {
+   "fieldname": "output_approx_weight_qty",
+   "fieldtype": "Float",
+   "label": "Approx. Cooked Weight / Output",
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.output_uom",
+   "description": "Optional cooked weight in one final output unit; informational only."
+  },
+  {
+   "fieldname": "output_approx_weight_uom",
+   "fieldtype": "Link",
+   "label": "Cooked Weight UOM",
+   "options": "UOM",
+   "default": "Kg",
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.output_uom && doc.output_approx_weight_qty"
+  },
+  {
+   "fieldname": "output_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "output_full_units_only",
+   "fieldtype": "Check",
+   "label": "Full Output Units Only",
+   "default": "1",
+   "description": "Round output container count up to full units when applicable.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "recipe_tab",
+   "fieldtype": "Tab Break",
+   "label": "Recipe / Materials",
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\""
+  },
+  {
+   "fieldname": "materials_section",
+   "fieldtype": "Section Break",
+   "label": "Batch Recipe",
+   "description": "For Batch Cook without a Production Profile, add dependent materials here. Example: Tap Water = 6 L per Full Batch. The Main / Driver Item is entered in Kitchen > Full Batch Recipe and is not duplicated here."
+  },
+  {
+   "fieldname": "materials",
+   "fieldtype": "Table",
+   "label": "Materials",
+   "options": "Catering Dish Material"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Instructions"
+  },
+  {
+   "fieldname": "cooking_instructions",
+   "fieldtype": "Small Text",
+   "label": "Cooking Instructions"
+  },
+  {
+   "fieldname": "preview_tab",
+   "fieldtype": "Tab Break",
+   "label": "Preview",
+   "depends_on": "eval:!doc.__islocal"
+  },
+  {
+   "fieldname": "preview_section",
+   "fieldtype": "Section Break",
+   "label": "Calculation Preview"
+  },
+  {
+   "fieldname": "test_person_qty",
+   "fieldtype": "Int",
+   "label": "Test Persons",
+   "default": "100",
+   "description": "Number of persons used only for preview."
+  },
+  {
+   "fieldname": "compatibility_section",
+   "fieldtype": "Section Break",
+   "label": "Compatibility",
+   "hidden": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "requires_workstation",
+   "fieldtype": "Check",
+   "label": "Requires Workstation",
+   "hidden": 1
+  },
+  {
+   "fieldname": "requires_kitchen",
+   "fieldtype": "Check",
+   "label": "Requires Kitchen",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "dish_type",
+   "fieldtype": "Link",
+   "label": "Dish Type",
+   "options": "Catering Dish Type",
+   "hidden": 1
+  },
+  {
+   "fieldname": "supply_mode",
+   "fieldtype": "Link",
+   "label": "Supply Mode",
+   "options": "Catering Dish Supply Mode",
+   "hidden": 1
+  },
+  {
+   "fieldname": "generate_as_row_type",
+   "fieldtype": "Select",
+   "label": "Legacy Generated Row Type",
+   "options": "Item\nNew Item",
+   "description": "Compatibility only. Direct Item normally generates Item; Produced Dish normally generates New Item.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "main_operation",
+   "fieldtype": "Link",
+   "label": "Main Operation",
+   "options": "Catering Operation",
+   "hidden": 1
+  },
+  {
+   "fieldname": "default_qty_per_person",
+   "fieldtype": "Float",
+   "label": "Legacy Qty Per Person",
+   "hidden": 1
+  },
+  {
+   "fieldname": "default_uom",
+   "fieldtype": "Link",
+   "label": "Legacy Default UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "workstation_load_qty",
+   "fieldtype": "Float",
+   "label": "Capacity / Run",
+   "hidden": 0,
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && (doc.recipe_method == \"Main Material Output\" || doc.recipe_method == \"Total Recipe Load\"))",
+   "description": "Capacity per run. For Main Material Output enter Output units/run (e.g. 20 Chafing Dish). For Total Recipe Load enter recipe load/run (e.g. 300).",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && (doc.recipe_method == \"Main Material Output\" || doc.recipe_method == \"Total Recipe Load\"))"
+  },
+  {
+   "fieldname": "workstation_load_uom",
+   "fieldtype": "Link",
+   "label": "Load UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "default_temperature",
+   "fieldtype": "Float",
+   "label": "Temperature (°C)",
+   "hidden": 0,
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\"",
+   "description": "Target cooking/heating temperature. For Batch Cook with a Production Profile it is synchronized from the profile; otherwise enter it directly on the dish."
+  },
+  {
+   "fieldname": "holding_temperature",
+   "fieldtype": "Float",
+   "label": "Holding Temperature",
+   "hidden": 1
+  },
+  {
+   "fieldname": "holding_duration_minutes",
+   "fieldtype": "Int",
+   "label": "Holding Duration Minutes",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_container_uom",
+   "fieldtype": "Link",
+   "label": "Output Container UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "default": "Round Up",
+   "fieldname": "output_rounding_method",
+   "fieldtype": "Select",
+   "label": "Output Rounding Method",
+   "options": "Round Up\nRound Down\nHalf Round\nNo Rounding",
+   "hidden": 1
+  },
+  {
+   "default": "0",
+   "description": "Use the full rounded warehouse issue quantity of the output driver material to recalculate operation output and related materials",
+   "fieldname": "use_full_warehouse_issue_qty",
+   "fieldtype": "Check",
+   "label": "Use Full Warehouse Issue Qty",
+   "hidden": 1
+  },
+  {
+   "fieldname": "minimum_issue_fraction",
+   "fieldtype": "Float",
+   "label": "Minimum Issue Fraction",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_mode",
+   "fieldtype": "Select",
+   "label": "Output Mode",
+   "options": "By Person Ratio\nBy Driver Material\nSame as Demand",
+   "default": "By Driver Material",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_qty",
+   "fieldtype": "Float",
+   "label": "Output Qty",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_for_qty",
+   "fieldtype": "Float",
+   "label": "Output For Qty",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "output_for_uom",
+   "fieldtype": "Link",
+   "label": "Output For UOM",
+   "options": "UOM",
+   "default": "Person",
+   "hidden": 1
+  },
+  {
+   "fieldname": "align_driver_to_rounded_output",
+   "fieldtype": "Check",
+   "label": "Align Driver Material to Rounded Output",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "default_buffet_qty",
+   "fieldtype": "Int",
+   "label": "Default Buffet Qty",
+   "hidden": 1
+  },
+  {
+   "fieldname": "operations",
+   "fieldtype": "Table",
+   "label": "Operations",
+   "options": "Catering Dish Operation",
+   "hidden": 1
+  },
+  {
+   "fieldname": "purchase_required",
+   "fieldtype": "Check",
+   "label": "Purchase Required",
+   "default": "1",
+   "description": "Enable when this stock item should contribute to purchase requirements."
+  },
+  {
+   "fieldname": "issue_required",
+   "fieldtype": "Check",
+   "label": "Warehouse Issue Required",
+   "default": "1",
+   "description": "Enable when this dish/item is issued from warehouse/stock."
+  },
+  {
+   "fieldname": "use_additional_materials",
+   "fieldtype": "Check",
+   "label": "Use Additional Recipe Materials",
+   "default": "0",
+   "description": "For simple dishes, enable only when additional calculated materials are needed. Batch Cook shows Recipe / Materials automatically.",
+   "hidden": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-08-29 22:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Dish",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "search_fields": "dish_name,dish_name_arabic,item_code",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "dish_name"
+}

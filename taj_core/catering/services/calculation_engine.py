@@ -1,0 +1,1056 @@
+import math
+import frappe
+from frappe.utils import flt
+
+
+EPS = 1e-12
+PROCESS_ALIASES = {"": "No Kitchen", "Preparation": "Preparation Only"}
+
+RECIPE_METHODS = {"Full Batch", "Main Material Output", "Total Recipe Load"}
+
+
+def _recipe_method(dish):
+    """Return the simplified recipe calculation method with legacy fallback."""
+    method = _val(dish, "recipe_method")
+    if method in RECIPE_METHODS:
+        return method
+    # v5.x compatibility: Partial Batch Allowed was the historical mixed-UOM
+    # Kettle model; Full Batch Only was the driver/full-batch model.
+    if (_val(dish, "batch_policy") or "") == "Partial Batch Allowed":
+        return "Total Recipe Load"
+    return "Full Batch"
+
+
+def _val(obj, name, default=None):
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+def ratio_qty(basis_qty, qty, for_qty):
+    for_qty = flt(for_qty) or 1.0
+    return flt(basis_qty) / for_qty * flt(qty)
+
+
+def apply_expected_increase(base_qty, percent):
+    base_qty = flt(base_qty)
+    pct = flt(percent)
+    inc = base_qty * pct / 100.0
+    return base_qty + inc, inc
+
+
+def round_qty(qty, method):
+    qty = flt(qty)
+    method = method or "Exact"
+    if method == "Nearest Whole":
+        # Standard half-up to a whole operational pack: 1.49 -> 1, 1.50 -> 2.
+        return float(math.floor(qty + 0.5 + EPS))
+    if method == "Round Up":
+        return float(math.ceil(qty - EPS))
+    if method == "Half Round":
+        # Round UP to the next half unit: 4.01 -> 4.5, 4.5 -> 4.5, 4.51 -> 5.0.
+        return float(math.ceil((qty - EPS) * 2.0) / 2.0)
+    if method == "Round Down":
+        return float(math.floor(qty + EPS))
+    return qty
+
+
+def package_result(required_qty, base_uom, target_uom=None, content_qty=0, content_uom=None, rounding="Exact"):
+    required_qty = flt(required_qty)
+    if not target_uom or target_uom == base_uom:
+        return {
+            "qty": required_qty, "uom": base_uom,
+            "display": f"{required_qty:g} {base_uom or ''}".strip(),
+            "base_equivalent": required_qty, "difference_qty": 0.0, "complete": True,
+        }
+    content_qty = flt(content_qty)
+    if content_qty <= 0 or not content_uom or content_uom != base_uom:
+        return {
+            "qty": 0.0, "uom": target_uom, "display": f"INCOMPLETE: {target_uom}",
+            "base_equivalent": 0.0, "difference_qty": -required_qty, "complete": False,
+        }
+    raw = required_qty / content_qty
+    out = round_qty(raw, rounding)
+    equiv = out * content_qty
+    return {
+        "qty": out, "uom": target_uom, "display": f"{out:g} {target_uom}",
+        "base_equivalent": equiv, "difference_qty": equiv - required_qty, "complete": True,
+    }
+
+
+def _none_package():
+    return {"qty": 0.0, "uom": None, "display": "-", "base_equivalent": 0.0, "difference_qty": 0.0, "complete": True}
+
+
+def _packaging_rule(required, target_uom, base_uom, rounding):
+    if required is False or required == 0:
+        return "No"
+    return f"{target_uom or base_uom or 'Base UOM'} · {rounding or 'Exact'}"
+
+
+def _operational_pack_result(required_qty, base_uom, target_uom=None, content_qty=0, content_uom=None, rounding="Nearest Whole"):
+    """Package result used by per-person Kettle recipes and historical cooking output.
+
+    It supports the legacy operational Pouch/Basket display without making it a
+    global UOM conversion.  If the required Pouch quantity is below half a Basket,
+    the report shows Pouch directly.  Otherwise it shows the rounded Basket count
+    plus the pouch delta, e.g. ``6 Basket -7 Pouch``.
+    """
+    required_qty = flt(required_qty)
+    base_uom = base_uom or ""
+    target_uom = target_uom or base_uom
+
+    if not target_uom or target_uom == base_uom:
+        shown_qty = float(math.ceil(required_qty - EPS)) if base_uom.lower() == "pouch" and required_qty > 0 else required_qty
+        return {
+            "qty": shown_qty, "uom": base_uom,
+            "display": f"{shown_qty:g} {base_uom}".strip(),
+            "base_equivalent": shown_qty, "difference_qty": shown_qty - required_qty,
+            "complete": True, "delta_qty": 0.0, "delta_uom": None,
+        }
+
+    content_qty = flt(content_qty)
+    if content_qty <= 0 or not content_uom or content_uom != base_uom:
+        return {
+            "qty": None, "uom": target_uom, "display": "—",
+            "base_equivalent": None, "difference_qty": None, "complete": False,
+            "delta_qty": None, "delta_uom": None,
+        }
+
+    raw = required_qty / content_qty
+    pack_qty = round_qty(raw, rounding or "Nearest Whole")
+    if required_qty > 0 and pack_qty <= 0:
+        pack_qty = 1.0
+
+    # Historical Pouch display: small quantities remain Pouch instead of forcing a Basket.
+    if base_uom.lower() == "pouch" and target_uom.lower() != "pouch":
+        pouch_required = int(math.ceil(required_qty - EPS)) if required_qty > 0 else 0
+        half_capacity = content_qty / 2.0
+        if pouch_required > 0 and pouch_required < half_capacity:
+            return {
+                "qty": float(pouch_required), "uom": base_uom,
+                "display": f"{pouch_required:g} {base_uom}",
+                "base_equivalent": float(pouch_required),
+                "difference_qty": float(pouch_required) - required_qty,
+                "complete": True, "delta_qty": 0.0, "delta_uom": base_uom,
+            }
+        received_base = pack_qty * content_qty
+        delta = float(pouch_required) - received_base
+        delta_text = ""
+        if delta > EPS:
+            delta_text = f" +{delta:g} {base_uom}"
+        elif delta < -EPS:
+            delta_text = f" {delta:g} {base_uom}"
+        return {
+            "qty": pack_qty, "uom": target_uom,
+            "display": f"{pack_qty:g} {target_uom}{delta_text}".strip(),
+            "base_equivalent": received_base, "difference_qty": received_base - required_qty,
+            "complete": True, "delta_qty": delta, "delta_uom": base_uom,
+        }
+
+    equiv = pack_qty * content_qty
+    return {
+        "qty": pack_qty, "uom": target_uom,
+        "display": f"{pack_qty:g} {target_uom}".strip(),
+        "base_equivalent": equiv, "difference_qty": equiv - required_qty,
+        "complete": True, "delta_qty": 0.0, "delta_uom": None,
+    }
+
+
+def _material_operational_packaging(row, qty, base_uom):
+    purchase = _none_package()
+    issue = _none_package()
+    if int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
+        purchase = _operational_pack_result(
+            qty, base_uom, _val(row, "purchase_uom") or base_uom,
+            _val(row, "purchase_pack_qty"), _val(row, "purchase_pack_content_uom"),
+            _val(row, "purchase_rounding") or "Nearest Whole",
+        )
+    if int(flt(_val(row, "include_in_warehouse_issue") if _val(row, "include_in_warehouse_issue") is not None else 1)):
+        issue = _operational_pack_result(
+            qty, base_uom, _val(row, "issue_uom") or base_uom,
+            _val(row, "issue_conversion_qty"), _val(row, "issue_conversion_uom"),
+            _val(row, "issue_rounding") or "Nearest Whole",
+        )
+    return purchase, issue
+
+
+def _dish_packaging(dish, qty, base_uom):
+    purchase = _none_package()
+    issue = _none_package()
+    if int(flt(_val(dish, "purchase_required") if _val(dish, "purchase_required") is not None else 1)):
+        purchase = package_result(
+            qty, base_uom, _val(dish, "purchase_uom"), _val(dish, "purchase_pack_qty"),
+            _val(dish, "purchase_pack_content_uom"), _val(dish, "purchase_rounding") or "Exact",
+        )
+    if int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)):
+        issue = package_result(
+            qty, base_uom, _val(dish, "issue_uom"), _val(dish, "issue_conversion_qty"),
+            _val(dish, "issue_conversion_uom"), _val(dish, "issue_rounding") or "Exact",
+        )
+    return purchase, issue
+
+
+def _material_packaging(row, qty, base_uom, prefix=""):
+    if prefix == "profile":
+        purchase = package_result(qty, base_uom, _val(row, "purchase_uom"), _val(row, "purchase_content_qty"), _val(row, "purchase_content_uom"), _val(row, "purchase_rounding") or "Exact")
+        issue = package_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_content_qty"), _val(row, "issue_content_uom"), _val(row, "issue_rounding") or "Exact")
+        if not int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
+            purchase = _none_package()
+        if not int(flt(_val(row, "include_in_issue") if _val(row, "include_in_issue") is not None else 1)):
+            issue = _none_package()
+        return purchase, issue
+    purchase = package_result(qty, base_uom, _val(row, "purchase_uom"), _val(row, "purchase_pack_qty"), _val(row, "purchase_pack_content_uom"), _val(row, "purchase_rounding") or "Exact")
+    issue = package_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_conversion_qty"), _val(row, "issue_conversion_uom"), _val(row, "issue_rounding") or "Exact")
+    if not int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
+        purchase = _none_package()
+    if not int(flt(_val(row, "include_in_warehouse_issue") if _val(row, "include_in_warehouse_issue") is not None else 1)):
+        issue = _none_package()
+    return purchase, issue
+
+
+def _batch_output_plan(dish, driver_production_qty, driver_serving_qty, driver_serving_for_qty, batch_factor, exact_qty_per_batch=0, exact_output_uom=None):
+    """Return final cooked output planning without treating the dish name as a raw material.
+
+    Exact batch yield wins when known. Otherwise the engine may estimate output units
+    from the produced person-equivalent and Approx. Persons / Output UOM. Cooked
+    weight is informational only and never drives raw-material demand.
+    """
+    output_uom = exact_output_uom or _val(dish, "output_uom")
+    exact_qty_per_batch = flt(exact_qty_per_batch)
+    output_qty = 0.0
+    output_basis = None
+    produced_person_equivalent = 0.0
+
+    per_person_driver = flt(driver_serving_qty) / (flt(driver_serving_for_qty) or 1.0)
+    if per_person_driver > 0:
+        produced_person_equivalent = flt(driver_production_qty) / per_person_driver
+
+    if exact_qty_per_batch > 0 and output_uom:
+        output_qty = exact_qty_per_batch * flt(batch_factor)
+        output_basis = "Exact Batch Yield"
+    elif output_uom and flt(_val(dish, "output_person_capacity")) > 0 and produced_person_equivalent > 0:
+        raw = produced_person_equivalent / flt(_val(dish, "output_person_capacity"))
+        full_units = int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1))
+        output_qty = float(math.ceil(raw - EPS)) if full_units and raw > 0 else raw
+        output_basis = "Approx Person Capacity"
+
+    approx_weight = flt(_val(dish, "output_approx_weight_qty"))
+    approx_weight_uom = _val(dish, "output_approx_weight_uom")
+    return {
+        "qty": output_qty,
+        "uom": output_uom,
+        "basis": output_basis,
+        "produced_person_equivalent": produced_person_equivalent,
+        "person_capacity": flt(_val(dish, "output_person_capacity")),
+        "approx_weight_qty": approx_weight,
+        "approx_weight_uom": approx_weight_uom,
+        "approx_total_weight_qty": output_qty * approx_weight if output_qty and approx_weight else 0.0,
+    }
+
+
+def _row(kind, dish, **kw):
+    d = {
+        "row_kind": kind, "dish": _val(dish, "name") or _val(dish, "dish_name"),
+        "item_code": None, "item_name": None, "item_name_arabic": None,
+        "material_role": None, "calculation_basis": None,
+        "base_demand_qty": 0.0, "increase_qty": 0.0, "effective_demand_qty": 0.0, "demand_uom": None,
+        "production_qty": 0.0, "production_uom": None,
+        "purchase_qty": 0.0, "purchase_uom": None, "purchase_display": "-",
+        "issue_qty": 0.0, "issue_uom": None, "issue_display": "-",
+        "rounding_difference_qty": 0.0, "rounding_difference_uom": None,
+        "batch_size": 0.0, "batch_uom": None, "batch_display": None, "runs": 0, "hide_runs": 0,
+        "purchase_required": None, "purchase_rule": None, "issue_required": None, "issue_rule": None,
+        "temperature_c": 0.0, "cooking_time_minutes": 0.0, "workstation": None,
+        "output_qty": 0.0, "output_uom": None, "output_basis": None,
+        "output_person_capacity": 0.0, "output_approx_weight_qty": 0.0, "output_approx_weight_uom": None,
+        "output_approx_total_weight_qty": 0.0, "produced_person_equivalent": 0.0,
+        "note": "",
+    }
+    d.update(kw)
+    d["exact_qty"] = d.get("effective_demand_qty", 0)
+    d["exact_uom"] = d.get("demand_uom")
+    d["receiving_qty"] = d.get("issue_qty", 0)
+    d["receiving_uom"] = d.get("issue_uom")
+    d["receiving_display"] = d.get("issue_display", "-")
+    return d
+
+
+def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None):
+    person_qty = flt(person_qty)
+    if person_qty < 0:
+        raise ValueError("Person Qty cannot be negative")
+
+    mode = PROCESS_ALIASES.get(_val(dish, "production_mode") or "", _val(dish, "production_mode") or "No Kitchen")
+    flow = "Direct Item" if mode == "No Kitchen" else "Produced Dish"
+    result = {
+        "dish": _val(dish, "name") or _val(dish, "dish_name"), "dish_name": _val(dish, "dish_name"),
+        "dish_flow": flow, "production_mode": mode, "person_qty": person_qty,
+        "rows": [], "runs": 0, "output_qty": 0, "output_uom": None,
+    }
+
+    if mode == "Batch Cook":
+        selected_profile = profile_name or _val(dish, "default_production_profile")
+        if selected_profile:
+            return _calculate_batch_dish(dish, person_qty, selected_profile)
+        method = _recipe_method(dish)
+        if method == "Total Recipe Load":
+            return _calculate_partial_batch_dish(dish, person_qty)
+        if method == "Main Material Output":
+            return _calculate_main_material_output_dish(dish, person_qty)
+        return _calculate_inline_batch_dish(dish, person_qty)
+
+    serving = serving_override or {}
+    sq = flt(serving.get("serving_qty") if isinstance(serving, dict) else None) or flt(_val(dish, "serving_qty"))
+    su = (serving.get("serving_uom") if isinstance(serving, dict) else None) or _val(dish, "serving_uom")
+    sfq = flt(serving.get("serving_for_qty") if isinstance(serving, dict) else None) or flt(_val(dish, "serving_for_qty")) or 1
+    sfu = (serving.get("serving_for_uom") if isinstance(serving, dict) else None) or _val(dish, "serving_for_uom") or "Person"
+    if sfu != "Person":
+        raise ValueError("Current demand engine expects the serving denominator to be Person.")
+
+    base = ratio_qty(person_qty, sq, sfq)
+    effective, inc = apply_expected_increase(base, _val(dish, "expected_increase_percent"))
+    production_qty = effective
+    output_qty = 0.0
+    output_uom = None
+    runs = 0
+    batch_size = 0.0
+    batch_uom = None
+    workstation = _val(dish, "default_workstation")
+    temperature = flt(_val(dish, "default_temperature"))
+    time = flt(_val(dish, "default_duration_minutes"))
+
+    if mode == "No Kitchen":
+        purchase, issue = _dish_packaging(dish, effective, su)
+        result["rows"].append(_row(
+            "Direct Item", dish,
+            item_code=_val(dish, "item_code"), item_name=_val(dish, "dish_name"), item_name_arabic=_val(dish, "dish_name_arabic"),
+            base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=su,
+            purchase_qty=purchase["qty"], purchase_uom=purchase["uom"], purchase_display=purchase["display"],
+            issue_qty=issue["qty"], issue_uom=issue["uom"], issue_display=issue["display"],
+            rounding_difference_qty=issue["difference_qty"], rounding_difference_uom=su,
+            purchase_required=int(flt(_val(dish, "purchase_required") if _val(dish, "purchase_required") is not None else 1)),
+            purchase_rule=_packaging_rule(int(flt(_val(dish, "purchase_required") if _val(dish, "purchase_required") is not None else 1)), _val(dish, "purchase_uom"), su, _val(dish, "purchase_rounding")),
+            issue_required=int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)),
+            issue_rule=_packaging_rule(int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)), _val(dish, "issue_uom"), su, _val(dish, "issue_rounding")),
+            note=_val(dish, "cooking_instructions") or "", hide_runs=1,
+        ))
+        return result
+
+    if mode == "Heat / Reheat":
+        handling = package_result(
+            effective, su, _val(dish, "handling_uom"), _val(dish, "handling_content_qty"),
+            _val(dish, "handling_content_uom"), "Round Up",
+        )
+        # Handling units are capacity/containers. Do not inflate food qty just because last basket may be partial.
+        production_qty = effective
+        handling_qty = handling["qty"] if handling["complete"] else 0
+        handling_uom = handling["uom"]
+        if int(flt(_val(dish, "input_qtyuom_same_as_output"))):
+            output_qty, output_uom = handling_qty, handling_uom
+        else:
+            cap_qty = flt(_val(dish, "output_container_capacity_qty")); cap_uom = _val(dish, "output_container_capacity_uom"); ou = _val(dish, "output_uom")
+            if ou and cap_qty > 0 and cap_uom == su:
+                raw = effective / cap_qty
+                output_qty = math.ceil(raw - EPS) if int(flt(_val(dish, "output_full_units_only") or 1)) else raw
+                output_uom = ou
+                if int(flt(_val(dish, "output_full_units_only") or 1)):
+                    production_qty = output_qty * cap_qty
+        load_cap = flt(_val(dish, "workstation_load_qty"))
+        load_uom = _val(dish, "workstation_load_uom")
+        if load_cap > 0 and handling_qty > 0 and load_uom == handling_uom:
+            runs = math.ceil(handling_qty / load_cap - EPS)
+            batch_size, batch_uom = load_cap, load_uom
+
+    elif mode in {"Preparation Only", "Cook / Steam"}:
+        ou = _val(dish, "output_uom"); cap_qty = flt(_val(dish, "output_container_capacity_qty")); cap_uom = _val(dish, "output_container_capacity_uom")
+        if ou and cap_qty > 0 and cap_uom == su:
+            raw = effective / cap_qty
+            full = int(flt(_val(dish, "output_full_units_only") or 1))
+            output_qty = math.ceil(raw - EPS) if full else raw
+            output_uom = ou
+            production_qty = output_qty * cap_qty if full else effective
+        if mode == "Cook / Steam":
+            load_cap = flt(_val(dish, "workstation_load_qty")); load_uom = _val(dish, "workstation_load_uom")
+            if load_cap > 0 and output_qty > 0 and load_uom == output_uom:
+                runs = math.ceil(output_qty / load_cap - EPS)
+                batch_size, batch_uom = load_cap, load_uom
+
+    purchase, issue = _dish_packaging(dish, production_qty, su)
+    result["runs"] = runs; result["output_qty"] = output_qty; result["output_uom"] = output_uom
+    # Simple dish: one summary row. Output is NOT repeated as a second row.
+    result["rows"].append(_row(
+        "Ingredient", dish,
+        item_code=_val(dish, "item_code"), item_name=_val(dish, "dish_name"), item_name_arabic=_val(dish, "dish_name_arabic"),
+        base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=su,
+        production_qty=production_qty, production_uom=su,
+        purchase_qty=purchase["qty"], purchase_uom=purchase["uom"], purchase_display=purchase["display"],
+        issue_qty=issue["qty"], issue_uom=issue["uom"], issue_display=issue["display"],
+        purchase_required=int(flt(_val(dish, "purchase_required") if _val(dish, "purchase_required") is not None else 1)),
+        purchase_rule=_packaging_rule(int(flt(_val(dish, "purchase_required") if _val(dish, "purchase_required") is not None else 1)), _val(dish, "purchase_uom"), su, _val(dish, "purchase_rounding")),
+        issue_required=int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)),
+        issue_rule=_packaging_rule(int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)), _val(dish, "issue_uom"), su, _val(dish, "issue_rounding")),
+        rounding_difference_qty=issue["difference_qty"], rounding_difference_uom=su,
+        batch_size=batch_size, batch_uom=batch_uom, runs=runs,
+        temperature_c=temperature, cooking_time_minutes=time, workstation=workstation,
+        output_qty=output_qty, output_uom=output_uom,
+        note=_val(dish, "cooking_instructions") or "",
+    ))
+    return result
+
+
+def _driver_batch_capacity(profile):
+    serving_uom = _val(profile, "driver_serving_uom"); batch_uom = _val(profile, "driver_batch_uom"); batch_qty = flt(_val(profile, "driver_batch_qty"))
+    if batch_uom == serving_uom:
+        return batch_qty
+    content = flt(_val(profile, "driver_pack_content_qty")); content_uom = _val(profile, "driver_pack_content_uom")
+    if content > 0 and content_uom == serving_uom:
+        return batch_qty * content
+    raise ValueError("Production Profile driver batch conversion is incomplete.")
+
+
+def _inline_main_driver(dish):
+    drivers = [m for m in (_val(dish, "materials", []) or []) if (_val(m, "material_role") or "") == "Main Driver"]
+    if len(drivers) != 1:
+        raise ValueError("Batch Cook requires exactly one Main Driver material in Recipe / Materials.")
+    return drivers[0]
+
+
+def _inline_driver_batch_capacity(driver):
+    """Return one full batch capacity in the Main Driver serving UOM when known.
+
+    A missing conversion is valid for operational recipes such as Chicken Rendang,
+    where the kitchen knows "11 Carton / Kettle" but carton piece count varies by
+    chicken size. In that case the caller may size runs from cooked-output person
+    capacity instead of inventing a Carton -> Piece conversion.
+    """
+    serving_uom = _val(driver, "uom")
+    batch_uom = _val(driver, "full_batch_uom")
+    batch_qty = flt(_val(driver, "full_batch_qty"))
+    if batch_uom == serving_uom:
+        return batch_qty
+    content = flt(_val(driver, "full_batch_content_qty"))
+    content_uom = _val(driver, "full_batch_content_uom")
+    if content > 0 and content_uom == serving_uom:
+        return batch_qty * content
+    return 0.0
+
+
+def _batch_unit_packaging(row, batch_qty_total, batch_uom):
+    """Purchase/issue a Main Driver directly in its operational Batch UOM.
+
+    This avoids forcing a variable pack conversion. Example: if one run uses 11
+    Carton chicken and purchase/issue are also Carton, 3 runs require 33 Carton.
+    """
+    purchase = _none_package()
+    issue = _none_package()
+    if int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
+        target = _val(row, "purchase_uom") or batch_uom
+        if target == batch_uom:
+            qty = round_qty(batch_qty_total, _val(row, "purchase_rounding") or "Exact")
+            purchase = {
+                "qty": qty, "uom": target, "display": f"{qty:g} {target or ''}".strip(),
+                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": True,
+            }
+        else:
+            purchase = {
+                "qty": 0.0, "uom": target, "display": f"INCOMPLETE: {target}",
+                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": False,
+            }
+    if int(flt(_val(row, "include_in_warehouse_issue") if _val(row, "include_in_warehouse_issue") is not None else 1)):
+        target = _val(row, "issue_uom") or batch_uom
+        if target == batch_uom:
+            qty = round_qty(batch_qty_total, _val(row, "issue_rounding") or "Exact")
+            issue = {
+                "qty": qty, "uom": target, "display": f"{qty:g} {target or ''}".strip(),
+                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": True,
+            }
+        else:
+            issue = {
+                "qty": 0.0, "uom": target, "display": f"INCOMPLETE: {target}",
+                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": False,
+            }
+    return purchase, issue
+
+
+def _calculate_main_material_output_dish(dish, person_qty):
+    """Recipe where one Main Driver determines final output containers.
+
+    This is the clean model for rice-family recipes such as Nasi Putih:
+      * recipe materials keep truthful per-person demand;
+      * Main Driver Qty / Output UOM determines final output count;
+      * each material may optionally define Qty / Output UOM for production/batch display;
+      * workstation capacity is final Output UOM units per run.
+
+    Example at 3,078 persons:
+      Rice 0.106 Kg/person, 2.5 Kg/Chafing Dish -> 131 Chafing Dish
+      Water 0.212 L/person, 5 L/Chafing Dish -> 655 L production
+      Rice Steamer 20 Chafing Dish/run -> 7 runs.
+    """
+    materials = list(_val(dish, "materials", []) or [])
+    if not materials:
+        raise ValueError("Batch Cook requires Recipe / Materials.")
+
+    drivers = [m for m in materials if (_val(m, "material_role") or "") == "Main Driver"]
+    if len(drivers) != 1:
+        raise ValueError("Main Material Output requires exactly one Main Driver material.")
+    driver = drivers[0]
+
+    pct = flt(_val(dish, "expected_increase_percent"))
+    computed = []
+    for m in materials:
+        mq = flt(_val(m, "qty"))
+        muom = _val(m, "uom")
+        for_qty = flt(_val(m, "for_qty")) or 1.0
+        if mq <= 0 or not muom:
+            raise ValueError(f"Recipe Material {_val(m, 'material_item') or ''}: Qty and UOM are required.")
+        base = ratio_qty(person_qty, mq, for_qty)
+        effective, inc = apply_expected_increase(base, pct)
+        computed.append((m, base, inc, effective, muom))
+
+    driver_data = next(x for x in computed if x[0] is driver or (_val(driver, "name") and _val(x[0], "name") == _val(driver, "name")))
+    driver_effective = driver_data[3]
+    driver_per_output = flt(_val(driver, "qty_per_output"))
+    output_uom = _val(dish, "output_uom")
+    full_units = int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1))
+
+    warnings = []
+    output_qty = None
+    if output_uom and driver_per_output > 0:
+        raw_output = driver_effective / driver_per_output
+        output_qty = float(math.ceil(raw_output - EPS)) if full_units and raw_output > 0 else raw_output
+    else:
+        warnings.append("Output cannot be calculated yet. Set Output UOM and Main Driver Qty / Output UOM.")
+
+    output_units_per_run = flt(_val(dish, "workstation_load_qty"))
+    runs = None
+    if output_qty is not None and output_units_per_run > 0:
+        runs = int(math.ceil(output_qty / output_units_per_run - EPS)) if output_qty > 0 else 0
+    elif output_qty is not None:
+        warnings.append("Runs cannot be calculated yet. Set Output Units / Run for the Workstation.")
+
+    result = {
+        "dish": _val(dish, "name") or _val(dish, "dish_name"),
+        "dish_name": _val(dish, "dish_name"),
+        "dish_flow": "Produced Dish",
+        "production_mode": "Batch Cook",
+        "recipe_method": "Main Material Output",
+        "profile": None,
+        "person_qty": person_qty,
+        "rows": [],
+        "runs": runs,
+        "run_basis": "Output Units / Run" if runs is not None else None,
+        "output_qty": output_qty,
+        "output_uom": output_uom,
+        "output_basis": "Main Material Qty / Output" if output_qty is not None else None,
+        "warnings": warnings,
+    }
+
+    for m, base, inc, effective, muom in computed:
+        qty_per_output = flt(_val(m, "qty_per_output"))
+        production_qty = effective
+        if output_qty is not None and qty_per_output > 0:
+            production_qty = output_qty * qty_per_output
+
+        purchase, issue = _material_packaging(m, production_qty, muom)
+        purchase_required = int(flt(_val(m, "include_in_purchase") if _val(m, "include_in_purchase") is not None else 1))
+        issue_required = int(flt(_val(m, "include_in_warehouse_issue") if _val(m, "include_in_warehouse_issue") is not None else 1))
+        purchase_rule = "No" if not purchase_required else f"{_val(m, 'purchase_uom') or muom} · {_val(m, 'purchase_rounding') or 'Exact'}"
+        issue_rule = "No" if not issue_required else f"{_val(m, 'issue_uom') or muom} · {_val(m, 'issue_rounding') or 'Exact'}"
+        batch_display = f"{qty_per_output:g} {muom}" if qty_per_output > 0 else "—"
+
+        result["rows"].append(_row(
+            "Ingredient", dish,
+            item_code=_val(m, "material_item"), item_name=_val(m, "material_name") or _val(m, "material_item"),
+            item_name_arabic=_val(m, "material_name_arabic"),
+            material_role=_val(m, "material_role") or "Dependent", calculation_basis="Per Person",
+            base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=muom,
+            production_qty=production_qty, production_uom=muom,
+            purchase_qty=purchase.get("qty"), purchase_uom=purchase.get("uom"), purchase_display=purchase.get("display") or "—",
+            issue_qty=issue.get("qty"), issue_uom=issue.get("uom"), issue_display=issue.get("display") or "—",
+            purchase_required=purchase_required, purchase_rule=purchase_rule,
+            issue_required=issue_required, issue_rule=issue_rule,
+            rounding_difference_qty=issue.get("difference_qty"), rounding_difference_uom=muom,
+            batch_size=(qty_per_output if qty_per_output > 0 else None),
+            batch_uom=(muom if qty_per_output > 0 else None), batch_display=batch_display,
+            runs=runs,
+            temperature_c=flt(_val(dish, "default_temperature")),
+            cooking_time_minutes=flt(_val(dish, "default_duration_minutes")),
+            workstation=_val(dish, "default_workstation"),
+            output_qty=output_qty, output_uom=output_uom, output_basis=result["output_basis"],
+            output_person_capacity=(driver_per_output / (flt(_val(driver, "qty")) / (flt(_val(driver, "for_qty")) or 1.0)) if driver_per_output > 0 and flt(_val(driver, "qty")) > 0 else 0),
+            output_approx_weight_qty=flt(_val(dish, "output_approx_weight_qty")),
+            output_approx_weight_uom=_val(dish, "output_approx_weight_uom"),
+            note=_val(m, "notes") or "Per Person; production aligned to full output units when Qty / Output is set.",
+        ))
+
+    return result
+
+
+def _calculate_partial_batch_dish(dish, person_qty):
+    """Per-person Kettle recipe with a partial last run (historical output parity).
+
+    This model reproduces the reliable legacy Cooking report while keeping the
+    inputs on Catering Dish:
+      * every recipe material is a per-person requirement;
+      * each material can have its own Purchase/Issue package conversion;
+      * Runs = ceil(sum of effective recipe quantities / Recipe Load per Run);
+      * Output = ceil(sum of effective recipe quantities / Recipe Load per Output UOM);
+      * Batch Size is each material's actual quantity per run converted to its
+        issue/receiving UOM.
+
+    The recipe-load sum is intentionally an operational scalar for parity with the
+    historical report; it must not be interpreted as a physical weight when the
+    recipe contains mixed UOMs.
+    """
+    materials = list(_val(dish, "materials", []) or [])
+    if not materials:
+        raise ValueError("Batch Cook requires Recipe / Materials.")
+
+    drivers = [m for m in materials if (_val(m, "material_role") or "") == "Main Driver"]
+    if len(drivers) != 1:
+        raise ValueError("Batch Cook requires exactly one Main Driver material in Recipe / Materials.")
+
+    pct = flt(_val(dish, "expected_increase_percent"))
+    total_load = 0.0
+    computed = []
+    for m in materials:
+        mq = flt(_val(m, "qty"))
+        muom = _val(m, "uom")
+        for_qty = flt(_val(m, "for_qty")) or 1.0
+        if mq <= 0 or not muom:
+            raise ValueError(f"Recipe Material {_val(m, 'material_item') or ''}: Qty and UOM are required.")
+        base = ratio_qty(person_qty, mq, for_qty)
+        effective, inc = apply_expected_increase(base, pct)
+        total_load += effective
+        computed.append((m, base, inc, effective, muom))
+
+    load_per_run = flt(_val(dish, "workstation_load_qty"))
+    if load_per_run > 0 and total_load > 0:
+        runs = int(math.ceil(total_load / load_per_run - EPS))
+        runs = max(runs, 1)
+    else:
+        runs = None
+
+    output_uom = _val(dish, "output_uom")
+    load_per_output = flt(_val(dish, "output_container_capacity_qty"))
+    output_qty = None
+    output_basis = None
+    if output_uom and load_per_output > 0 and total_load > 0:
+        raw_output = total_load / load_per_output
+        if int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1)):
+            output_qty = float(math.ceil(raw_output - EPS))
+        else:
+            output_qty = raw_output
+        output_basis = "Recipe Total Load"
+
+    warnings = []
+    if runs is None:
+        warnings.append("Runs cannot be calculated yet. Enter Recipe Load / Run for the Kettle.")
+    if output_qty is None:
+        warnings.append("Output cannot be calculated yet. Enter Output UOM and Recipe Load / Output UOM.")
+
+    result = {
+        "dish": _val(dish, "name") or _val(dish, "dish_name"),
+        "dish_name": _val(dish, "dish_name"),
+        "dish_flow": "Produced Dish",
+        "production_mode": "Batch Cook",
+        "recipe_method": "Total Recipe Load",
+        "profile": None,
+        "person_qty": person_qty,
+        "rows": [],
+        "runs": runs,
+        "run_basis": "Recipe Total Load" if runs is not None else None,
+        "recipe_total_load": total_load,
+        "recipe_load_per_run": load_per_run or None,
+        "recipe_load_per_output": load_per_output or None,
+        "output_qty": output_qty,
+        "output_uom": output_uom,
+        "output_basis": output_basis,
+        "warnings": warnings,
+    }
+
+    for m, base, inc, effective, muom in computed:
+        purchase, issue = _material_operational_packaging(m, effective, muom)
+
+        batch_pkg = None
+        if runs:
+            per_run_required = effective / runs
+            # Historical Cooking uses the warehouse-issue/receiving package for Batch Size.
+            if int(flt(_val(m, "include_in_warehouse_issue") if _val(m, "include_in_warehouse_issue") is not None else 1)):
+                batch_pkg = _operational_pack_result(
+                    per_run_required, muom, _val(m, "issue_uom") or muom,
+                    _val(m, "issue_conversion_qty"), _val(m, "issue_conversion_uom"),
+                    _val(m, "issue_rounding") or "Nearest Whole",
+                )
+            elif int(flt(_val(m, "include_in_purchase") if _val(m, "include_in_purchase") is not None else 1)):
+                batch_pkg = _operational_pack_result(
+                    per_run_required, muom, _val(m, "purchase_uom") or muom,
+                    _val(m, "purchase_pack_qty"), _val(m, "purchase_pack_content_uom"),
+                    _val(m, "purchase_rounding") or "Nearest Whole",
+                )
+            else:
+                batch_pkg = _operational_pack_result(per_run_required, muom, muom, 0, None, "Exact")
+
+        purchase_required = int(flt(_val(m, "include_in_purchase") if _val(m, "include_in_purchase") is not None else 1))
+        issue_required = int(flt(_val(m, "include_in_warehouse_issue") if _val(m, "include_in_warehouse_issue") is not None else 1))
+        purchase_rule = "No"
+        if purchase_required:
+            purchase_rule = f"{_val(m, 'purchase_uom') or muom} · {_val(m, 'purchase_rounding') or 'Nearest Whole'}"
+        issue_rule = "No"
+        if issue_required:
+            issue_rule = f"{_val(m, 'issue_uom') or muom} · {_val(m, 'issue_rounding') or 'Nearest Whole'}"
+
+        result["rows"].append(_row(
+            "Ingredient", dish,
+            item_code=_val(m, "material_item"), item_name=_val(m, "material_name") or _val(m, "material_item"),
+            item_name_arabic=_val(m, "material_name_arabic"),
+            material_role=_val(m, "material_role") or "Dependent", calculation_basis="Per Person",
+            base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=muom,
+            production_qty=effective, production_uom=muom,
+            purchase_qty=purchase.get("qty"), purchase_uom=purchase.get("uom"), purchase_display=purchase.get("display") or "—",
+            issue_qty=issue.get("qty"), issue_uom=issue.get("uom"), issue_display=issue.get("display") or "—",
+            purchase_required=purchase_required, purchase_rule=purchase_rule,
+            issue_required=issue_required, issue_rule=issue_rule,
+            rounding_difference_qty=issue.get("difference_qty"), rounding_difference_uom=muom,
+            batch_size=(batch_pkg.get("qty") if batch_pkg else None),
+            batch_uom=(batch_pkg.get("uom") if batch_pkg else None),
+            batch_display=(batch_pkg.get("display") if batch_pkg else "—"),
+            runs=runs,
+            temperature_c=flt(_val(dish, "default_temperature")),
+            cooking_time_minutes=flt(_val(dish, "default_duration_minutes")),
+            workstation=_val(dish, "default_workstation"),
+            output_qty=output_qty, output_uom=output_uom, output_basis=output_basis,
+            output_person_capacity=flt(_val(dish, "output_person_capacity")),
+            output_approx_weight_qty=flt(_val(dish, "output_approx_weight_qty")),
+            output_approx_weight_uom=_val(dish, "output_approx_weight_uom"),
+            note=_val(m, "notes") or "Per Person / Partial last Kettle run allowed",
+        ))
+
+    return result
+
+
+def _calculate_inline_batch_dish(dish, person_qty):
+    """Calculate a Batch Cook dish whose raw-material recipe lives on Catering Dish.
+
+    Run-sizing priority:
+    1. Main Driver Batch-UOM conversion when known.
+    2. Approx. Persons / Full Batch for variable packs.
+    3. Exact Output / Full Batch x Approx. Persons / Output.
+    4. Otherwise keep Runs and all run-dependent quantities unknown (None).
+
+    This is important for recipes such as Chicken Rendang where the kitchen knows
+    "11 Carton / Kettle" but the number of chicken pieces per Carton varies.
+    """
+    driver = _inline_main_driver(dish)
+    sq = flt(_val(driver, "qty"))
+    sfq = flt(_val(driver, "for_qty")) or 1
+    su = _val(driver, "uom")
+    sfu = _val(driver, "for_uom") or "Person"
+    if sq <= 0 or not su:
+        raise ValueError("Main Driver requires Qty and UOM.")
+    if sfu != "Person":
+        raise ValueError("Main Driver serving denominator must be Person.")
+
+    base = ratio_qty(person_qty, sq, sfq)
+    effective, inc = apply_expected_increase(base, _val(dish, "expected_increase_percent"))
+    cap = _inline_driver_batch_capacity(driver)
+    full = _recipe_method(dish) == "Full Batch"
+    exact_output_qty_per_batch = flt(_val(dish, "batch_output_qty_per_batch"))
+    output_person_capacity = flt(_val(dish, "output_person_capacity"))
+    batch_person_capacity = flt(_val(dish, "batch_person_capacity"))
+    warnings = []
+
+    driver_prod = None
+    driver_prod_uom = su
+    batch_factor = None
+    runs = None
+    using_batch_uom = False
+    run_basis = None
+
+    if cap > 0:
+        raw_batches = effective / cap
+        runs = math.ceil(raw_batches - EPS) if full and raw_batches > 0 else raw_batches
+        batch_factor = float(runs) if full else raw_batches
+        driver_prod = cap * batch_factor
+        run_basis = "Main Driver Batch Conversion"
+    elif batch_person_capacity > 0:
+        pct = flt(_val(dish, "expected_increase_percent"))
+        effective_person_qty = flt(person_qty) * (1.0 + pct / 100.0)
+        raw_batches = effective_person_qty / batch_person_capacity
+        runs = math.ceil(raw_batches - EPS) if full and raw_batches > 0 else raw_batches
+        batch_factor = float(runs) if full else raw_batches
+        driver_prod = flt(_val(driver, "full_batch_qty")) * batch_factor
+        driver_prod_uom = _val(driver, "full_batch_uom")
+        using_batch_uom = True
+        run_basis = "Approx. Persons / Full Batch"
+        warnings.append(
+            "Main Driver pack content is variable; Runs are calculated from Approx. Persons / Full Batch."
+        )
+    else:
+        persons_per_batch = exact_output_qty_per_batch * output_person_capacity
+        if persons_per_batch > 0:
+            pct = flt(_val(dish, "expected_increase_percent"))
+            effective_person_qty = flt(person_qty) * (1.0 + pct / 100.0)
+            raw_batches = effective_person_qty / persons_per_batch
+            runs = math.ceil(raw_batches - EPS) if full and raw_batches > 0 else raw_batches
+            batch_factor = float(runs) if full else raw_batches
+            driver_prod = flt(_val(driver, "full_batch_qty")) * batch_factor
+            driver_prod_uom = _val(driver, "full_batch_uom")
+            using_batch_uom = True
+            run_basis = "Cooked Output Capacity"
+            warnings.append(
+                "Main Driver pack content is variable; Runs are calculated from cooked output capacity."
+            )
+        else:
+            warnings.append(
+                "Runs cannot be calculated yet. Enter Base Qty / Batch UOM, or Approx. Persons / Full Batch, or Exact Output Qty / Full Batch plus Approx. Persons / Output UOM."
+            )
+
+    if batch_factor is not None:
+        output = _batch_output_plan(
+            dish, (driver_prod if not using_batch_uom else 0.0), sq, sfq, batch_factor,
+            exact_qty_per_batch=exact_output_qty_per_batch,
+            exact_output_uom=_val(dish, "output_uom") or _val(dish, "batch_output_uom"),
+        )
+
+        # When runs are sized without a piece/carton conversion, preserve the known
+        # person capacity of the full batches so output can still be estimated.
+        produced_person_equivalent = 0.0
+        if using_batch_uom:
+            if batch_person_capacity > 0:
+                produced_person_equivalent = batch_factor * batch_person_capacity
+            elif exact_output_qty_per_batch > 0 and output_person_capacity > 0:
+                produced_person_equivalent = batch_factor * exact_output_qty_per_batch * output_person_capacity
+
+            if produced_person_equivalent > 0:
+                output["produced_person_equivalent"] = produced_person_equivalent
+                if not output.get("basis") and _val(dish, "output_uom") and output_person_capacity > 0:
+                    raw_output = produced_person_equivalent / output_person_capacity
+                    full_units = int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1))
+                    output["qty"] = float(math.ceil(raw_output - EPS)) if full_units and raw_output > 0 else raw_output
+                    output["uom"] = _val(dish, "output_uom")
+                    output["basis"] = "Approx Person Capacity"
+
+        # A configured Output UOM alone does not mean the calculated quantity is zero.
+        # Without an exact yield or person-capacity basis, the output is still unknown.
+        if not output.get("basis"):
+            output["qty"] = None
+            output["approx_total_weight_qty"] = None
+    else:
+        output = {
+            "qty": None,
+            "uom": _val(dish, "output_uom") or _val(dish, "batch_output_uom"),
+            "basis": None,
+            "produced_person_equivalent": None,
+            "person_capacity": output_person_capacity,
+            "approx_weight_qty": flt(_val(dish, "output_approx_weight_qty")),
+            "approx_weight_uom": _val(dish, "output_approx_weight_uom"),
+            "approx_total_weight_qty": None,
+        }
+
+    result = {
+        "dish": _val(dish, "name") or _val(dish, "dish_name"),
+        "dish_name": _val(dish, "dish_name"),
+        "dish_flow": "Produced Dish",
+        "production_mode": "Batch Cook",
+        "recipe_method": "Full Batch",
+        "profile": None,
+        "person_qty": person_qty,
+        "rows": [],
+        "runs": (int(math.ceil(runs - EPS)) if runs is not None else None),
+        "run_basis": run_basis,
+        "batch_person_capacity": batch_person_capacity or None,
+        "output_qty": output["qty"],
+        "output_uom": output["uom"],
+        "output_basis": output["basis"],
+        "warnings": warnings,
+    }
+
+    if driver_prod is None:
+        purchase, issue = _none_package(), _none_package()
+    elif using_batch_uom:
+        purchase, issue = _batch_unit_packaging(driver, driver_prod, driver_prod_uom)
+    else:
+        purchase, issue = _material_packaging(driver, driver_prod, su)
+
+    result["rows"].append(_row(
+        "Ingredient", dish,
+        item_code=_val(driver, "material_item"), item_name=_val(driver, "material_name") or _val(driver, "material_item"),
+        material_role="Main Driver", calculation_basis="Per Person",
+        base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=su,
+        production_qty=driver_prod, production_uom=driver_prod_uom,
+        purchase_qty=(purchase["qty"] if driver_prod is not None else None), purchase_uom=purchase["uom"], purchase_display=(purchase["display"] if driver_prod is not None else "—"),
+        issue_qty=(issue["qty"] if driver_prod is not None else None), issue_uom=issue["uom"], issue_display=(issue["display"] if driver_prod is not None else "—"),
+        purchase_required=int(flt(_val(driver, "include_in_purchase") if _val(driver, "include_in_purchase") is not None else 1)),
+        purchase_rule=_packaging_rule(int(flt(_val(driver, "include_in_purchase") if _val(driver, "include_in_purchase") is not None else 1)), _val(driver, "purchase_uom"), driver_prod_uom if using_batch_uom else su, _val(driver, "purchase_rounding")),
+        issue_required=int(flt(_val(driver, "include_in_warehouse_issue") if _val(driver, "include_in_warehouse_issue") is not None else 1)),
+        issue_rule=_packaging_rule(int(flt(_val(driver, "include_in_warehouse_issue") if _val(driver, "include_in_warehouse_issue") is not None else 1)), _val(driver, "issue_uom"), driver_prod_uom if using_batch_uom else su, _val(driver, "issue_rounding")),
+        rounding_difference_qty=(issue["difference_qty"] if driver_prod is not None else None), rounding_difference_uom=(driver_prod_uom if using_batch_uom else su),
+        batch_size=flt(_val(driver, "full_batch_qty")), batch_uom=_val(driver, "full_batch_uom"), runs=result["runs"],
+        temperature_c=flt(_val(dish, "default_temperature")),
+        cooking_time_minutes=flt(_val(dish, "default_duration_minutes")),
+        workstation=_val(dish, "default_workstation"),
+        output_qty=output["qty"], output_uom=output["uom"], output_basis=output["basis"],
+        output_person_capacity=output["person_capacity"],
+        output_approx_weight_qty=output["approx_weight_qty"], output_approx_weight_uom=output["approx_weight_uom"],
+        output_approx_total_weight_qty=output["approx_total_weight_qty"],
+        produced_person_equivalent=output["produced_person_equivalent"],
+        note=(
+            f"Main Driver. Batch Policy: {_val(dish, 'batch_policy') or 'Full Batch Only'}"
+            + (f" | Run basis: {run_basis}" if run_basis else " | Run planning data pending.")
+            + (f" | Output basis: {output['basis']}" if output["basis"] else " | Output planning data pending.")
+        ),
+    ))
+
+    for m in _val(dish, "materials", []) or []:
+        if m is driver or (_val(driver, "name") and _val(m, "name") == _val(driver, "name")):
+            continue
+        basis = _val(m, "calculation_basis") or "Per Full Batch"
+        mq = flt(_val(m, "qty"))
+        muom = _val(m, "uom")
+        for_qty = flt(_val(m, "for_qty")) or 1
+
+        base_demand = None
+        increase_qty = None
+        effective_demand = None
+
+        if basis == "Per Full Batch":
+            qty = (mq * batch_factor) if batch_factor is not None else None
+        elif basis == "Per Main Material":
+            if using_batch_uom or cap <= 0 or driver_prod is None:
+                qty = None
+                if batch_factor is not None:
+                    warnings.append(f"{_val(m, 'material_item') or 'Dependent material'}: Per Main Material needs the Main Driver Batch-UOM conversion.")
+            else:
+                qty = ratio_qty(driver_prod, mq, for_qty)
+        elif basis == "Per Person":
+            base_demand = ratio_qty(person_qty, mq, for_qty)
+            effective_demand, increase_qty = apply_expected_increase(base_demand, _val(dish, "expected_increase_percent"))
+            qty = effective_demand
+        elif basis == "Per Output":
+            qty = ratio_qty(output["qty"], mq, for_qty) if output.get("qty") is not None else None
+        else:
+            qty = (mq * batch_factor) if batch_factor is not None else None
+
+        if qty is None:
+            purchase_m, issue_m = _none_package(), _none_package()
+        else:
+            purchase_m, issue_m = _material_packaging(m, qty, muom)
+
+        result["rows"].append(_row(
+            "Ingredient", dish,
+            item_code=_val(m, "material_item"), item_name=_val(m, "material_name") or _val(m, "material_item"),
+            material_role=_val(m, "material_role") or "Dependent", calculation_basis=basis,
+            base_demand_qty=base_demand, increase_qty=increase_qty, effective_demand_qty=effective_demand, demand_uom=(muom if base_demand is not None else None),
+            production_qty=qty, production_uom=muom,
+            purchase_qty=(purchase_m["qty"] if qty is not None else None), purchase_uom=purchase_m["uom"], purchase_display=(purchase_m["display"] if qty is not None else "—"),
+            issue_qty=(issue_m["qty"] if qty is not None else None), issue_uom=issue_m["uom"], issue_display=(issue_m["display"] if qty is not None else "—"),
+            purchase_required=int(flt(_val(m, "include_in_purchase") if _val(m, "include_in_purchase") is not None else 1)),
+            purchase_rule=_packaging_rule(int(flt(_val(m, "include_in_purchase") if _val(m, "include_in_purchase") is not None else 1)), _val(m, "purchase_uom"), muom, _val(m, "purchase_rounding")),
+            issue_required=int(flt(_val(m, "include_in_warehouse_issue") if _val(m, "include_in_warehouse_issue") is not None else 1)),
+            issue_rule=_packaging_rule(int(flt(_val(m, "include_in_warehouse_issue") if _val(m, "include_in_warehouse_issue") is not None else 1)), _val(m, "issue_uom"), muom, _val(m, "issue_rounding")),
+            rounding_difference_qty=(issue_m["difference_qty"] if qty is not None else None), rounding_difference_uom=muom,
+            batch_size=(mq if basis == "Per Full Batch" else 0), batch_uom=(muom if basis == "Per Full Batch" else None),
+            runs=(result["runs"] if basis == "Per Full Batch" else None),
+            note=_val(m, "notes") or basis,
+        ))
+    return result
+
+def _calculate_batch_dish(dish, person_qty, profile_name):
+    # Defensive fallback for legacy/direct callers. A Production Profile is optional
+    # for Batch Cook in v5.4+: when no profile is selected, calculate from the
+    # Main Driver + dependent materials stored directly on Catering Dish.
+    if not profile_name:
+        return _calculate_inline_batch_dish(dish, person_qty)
+    profile = frappe.get_doc("Catering Production Profile", profile_name)
+    sq = flt(profile.driver_serving_qty)
+    sfq = flt(profile.driver_serving_for_qty) or 1
+    su = profile.driver_serving_uom
+    base = ratio_qty(person_qty, sq, sfq)
+    effective, inc = apply_expected_increase(base, _val(dish, "expected_increase_percent"))
+    cap = _driver_batch_capacity(profile)
+    raw_batches = effective / cap if cap else 0
+    full = profile.batch_policy == "Full Batch Only"
+    runs = math.ceil(raw_batches - EPS) if full and raw_batches > 0 else raw_batches
+    batch_factor = float(runs) if full else raw_batches
+    driver_prod = cap * batch_factor
+
+    exact_output_qty_per_batch = flt(profile.output_qty_per_batch)
+    exact_output_uom = profile.output_uom if exact_output_qty_per_batch > 0 and profile.output_uom else _val(dish, "output_uom")
+    output = _batch_output_plan(
+        dish, driver_prod, sq, sfq, batch_factor,
+        exact_qty_per_batch=exact_output_qty_per_batch,
+        exact_output_uom=exact_output_uom,
+    )
+
+    result = {
+        "dish": _val(dish, "name") or _val(dish, "dish_name"), "dish_name": _val(dish, "dish_name"),
+        "dish_flow": "Produced Dish", "production_mode": "Batch Cook", "profile": profile.name,
+        "person_qty": person_qty, "rows": [], "runs": int(math.ceil(runs - EPS)) if runs else 0,
+        "output_qty": output["qty"], "output_uom": output["uom"], "output_basis": output["basis"],
+    }
+
+    purchase = package_result(driver_prod, su, profile.driver_purchase_uom, profile.driver_purchase_content_qty, profile.driver_purchase_content_uom, profile.driver_purchase_rounding or "Exact")
+    issue = package_result(driver_prod, su, profile.driver_issue_uom, profile.driver_issue_content_qty, profile.driver_issue_content_uom, profile.driver_issue_rounding or "Exact")
+    result["rows"].append(_row(
+        "Ingredient", dish, item_code=profile.driver_item, item_name=profile.driver_item,
+        base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=su,
+        production_qty=driver_prod, production_uom=su,
+        purchase_qty=purchase["qty"], purchase_uom=purchase["uom"], purchase_display=purchase["display"],
+        issue_qty=issue["qty"], issue_uom=issue["uom"], issue_display=issue["display"],
+        rounding_difference_qty=issue["difference_qty"], rounding_difference_uom=su,
+        batch_size=flt(profile.driver_batch_qty), batch_uom=profile.driver_batch_uom, runs=result["runs"],
+        temperature_c=flt(profile.temperature), cooking_time_minutes=flt(profile.duration_minutes), workstation=profile.workstation,
+        output_qty=output["qty"], output_uom=output["uom"], output_basis=output["basis"],
+        output_person_capacity=output["person_capacity"],
+        output_approx_weight_qty=output["approx_weight_qty"], output_approx_weight_uom=output["approx_weight_uom"],
+        output_approx_total_weight_qty=output["approx_total_weight_qty"],
+        produced_person_equivalent=output["produced_person_equivalent"],
+        note=(
+            f"Driver. Batch Policy: {profile.batch_policy}"
+            + (f" | Output basis: {output['basis']}" if output["basis"] else " | Output planning data pending.")
+        ),
+    ))
+
+    for m in profile.materials or []:
+        qty = flt(m.qty_per_batch) * batch_factor
+        uom = m.uom
+        purchase, issue = _material_packaging(m, qty, uom, prefix="profile")
+        result["rows"].append(_row(
+            "Ingredient", dish, item_code=m.material_item, item_name=m.material_item,
+            production_qty=qty, production_uom=uom,
+            purchase_qty=purchase["qty"], purchase_uom=purchase["uom"], purchase_display=purchase["display"],
+            issue_qty=issue["qty"], issue_uom=issue["uom"], issue_display=issue["display"],
+            rounding_difference_qty=issue["difference_qty"], rounding_difference_uom=uom,
+            batch_size=flt(m.qty_per_batch), batch_uom=uom,
+            note=m.notes or "",
+        ))
+    return result
+
+
+def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=None):
+    menu = frappe.get_doc("Catering Menu", menu_name); rows = []
+    for line in menu.get("dish_lines") or []:
+        if service_period and line.service_period != service_period: continue
+        if meal_type and line.meal_type != meal_type: continue
+        sources = []
+        if line.dish: sources.append((line.dish, line))
+        elif line.meal_package:
+            package = frappe.get_doc("Catering Meal Package", line.meal_package)
+            for pitem in package.get("items") or []:
+                if pitem.dish: sources.append((pitem.dish, pitem))
+        for dish_name, source in sources:
+            dish = frappe.get_doc("Catering Dish", dish_name)
+            if dish.production_mode == "Batch Cook":
+                calc = calculate_dish_doc(dish, person_qty=person_qty)
+            else:
+                serving = {
+                    "serving_qty": _val(source, "serving_qty") or _val(dish, "serving_qty"),
+                    "serving_uom": _val(source, "serving_uom") or _val(dish, "serving_uom"),
+                    "serving_for_qty": _val(source, "serving_for_qty") or _val(dish, "serving_for_qty") or 1,
+                    "serving_for_uom": _val(source, "serving_for_uom") or _val(dish, "serving_for_uom") or "Person",
+                }
+                calc = calculate_dish_doc(dish, person_qty=person_qty, serving_override=serving)
+            rows.extend(calc["rows"])
+    return {"person_qty": person_qty, "rows": rows}

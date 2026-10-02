@@ -1,0 +1,496 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-05-16 13:06:55.574673",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "material_item",
+  "material_role",
+  "qty",
+  "uom",
+  "for_qty",
+  "full_batch_qty",
+  "full_batch_uom",
+  "full_batch_content_qty",
+  "qty_per_output",
+  "purchase_section",
+  "include_in_purchase",
+  "purchase_uom",
+  "purchase_pack_qty",
+  "purchase_rounding",
+  "purchase_col",
+  "include_in_warehouse_issue",
+  "issue_uom",
+  "issue_conversion_qty",
+  "issue_rounding",
+  "notes_section",
+  "notes",
+  "material_name",
+  "calculation_basis",
+  "for_uom",
+  "full_batch_content_uom",
+  "material_name_arabic",
+  "purchase_pack_content_uom",
+  "issue_conversion_uom",
+  "compatibility_section",
+  "qty_per_person",
+  "receiving_capacity_qty",
+  "receiving_capacity_uom",
+  "receiving_rounding_method",
+  "base_receiving_uom",
+  "small_pack_qty",
+  "small_pack_uom",
+  "large_pack_qty",
+  "large_pack_uom",
+  "material__calculation_base",
+  "purchase_full_pack_only",
+  "operation_qty_mode",
+  "fixed_operation_qty",
+  "operation_run_frequency",
+  "operation_display_uom_mode",
+  "is_output_driver",
+  "driver_qty_per_output",
+  "driver_output_qty",
+  "workstation",
+  "operation",
+  "issue_policy",
+  "minimum_issue_fraction"
+ ],
+ "fields": [
+  {
+   "fieldname": "material_item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "ERPNext Item code for the raw/stock material.",
+   "columns": 3
+  },
+  {
+   "fieldname": "material_name",
+   "fieldtype": "Data",
+   "label": "Material Name",
+   "fetch_from": "material_item.item_name",
+   "read_only": 1,
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "material_role",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Main Driver\nDependent",
+   "default": "Dependent",
+   "in_list_view": 1,
+   "description": "Choose Main Driver once. Its role depends on Recipe Method: it drives Full Batch runs or final output count; in Total Recipe Load it marks the primary material.",
+   "columns": 2
+  },
+  {
+   "fieldname": "calculation_basis",
+   "fieldtype": "Select",
+   "label": "Calculation Basis",
+   "options": "Per Person\nPer Main Material\nPer Full Batch\nPer Output",
+   "default": "Per Person",
+   "in_list_view": 0,
+   "description": "Main Driver uses Per Person. Dependent materials usually use Per Full Batch or Per Main Material.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "in_list_view": 1,
+   "description": "Demand quantity. Meaning is set automatically by Recipe Method.",
+   "columns": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "in_list_view": 1,
+   "description": "Unit of the required quantity.",
+   "columns": 1
+  },
+  {
+   "fieldname": "for_qty",
+   "fieldtype": "Float",
+   "label": "For Persons",
+   "default": "1",
+   "description": "Number of persons served by Qty. Usually 1.",
+   "depends_on": "eval:doc.calculation_basis == \"Per Person\" || doc.material_role == \"Main Driver\"",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "for_uom",
+   "fieldtype": "Link",
+   "label": "For UOM",
+   "options": "UOM",
+   "default": "Person",
+   "description": "Basis of the serving quantity.",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "full_batch_qty",
+   "fieldtype": "Float",
+   "label": "Qty / Full Batch",
+   "in_list_view": 1,
+   "depends_on": "eval:doc.material_role == \"Main Driver\"",
+   "description": "Used only with Recipe Method = Full Batch.",
+   "columns": 1
+  },
+  {
+   "fieldname": "full_batch_uom",
+   "fieldtype": "Link",
+   "label": "Full Batch UOM",
+   "options": "UOM",
+   "in_list_view": 1,
+   "depends_on": "eval:doc.material_role == \"Main Driver\"",
+   "description": "Used only with Recipe Method = Full Batch.",
+   "columns": 1
+  },
+  {
+   "fieldname": "full_batch_content_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Batch UOM",
+   "depends_on": "eval:doc.material_role == \"Main Driver\" && doc.full_batch_uom && doc.uom && doc.full_batch_uom != doc.uom",
+   "description": "Advanced: fixed base quantity inside one Full Batch UOM when the UOMs differ. Leave blank if pack content varies.",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "full_batch_content_uom",
+   "fieldtype": "Link",
+   "label": "Full Batch Content UOM",
+   "options": "UOM",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "material_name_arabic",
+   "fieldtype": "Data",
+   "label": "Material Name Arabic",
+   "fetch_from": "material_item.item_name_arabic",
+   "read_only": 1,
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "purchase_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase & Issue",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "include_in_purchase",
+   "fieldtype": "Check",
+   "label": "Purchase?",
+   "default": "1",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase UOM",
+   "options": "UOM",
+   "depends_on": "eval:doc.include_in_purchase",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "purchase_pack_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Purchase UOM",
+   "description": "Base material quantity in one purchase unit. Leave blank when Purchase UOM equals material UOM.",
+   "depends_on": "eval:doc.include_in_purchase && doc.purchase_uom && doc.purchase_uom != doc.uom",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "purchase_pack_content_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Content UOM",
+   "options": "UOM",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "purchase_rounding",
+   "fieldtype": "Select",
+   "label": "Purchase Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact",
+   "depends_on": "eval:doc.include_in_purchase",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "purchase_col",
+   "fieldtype": "Column Break",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "include_in_warehouse_issue",
+   "fieldtype": "Check",
+   "label": "Issue?",
+   "default": "1",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "issue_uom",
+   "fieldtype": "Link",
+   "label": "Issue UOM",
+   "options": "UOM",
+   "depends_on": "eval:doc.include_in_warehouse_issue",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "issue_conversion_qty",
+   "fieldtype": "Float",
+   "label": "Base Qty / Issue UOM",
+   "description": "Base material quantity in one warehouse issue unit. Leave blank when Issue UOM equals material UOM.",
+   "depends_on": "eval:doc.include_in_warehouse_issue && doc.issue_uom && doc.issue_uom != doc.uom",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "issue_conversion_uom",
+   "fieldtype": "Link",
+   "label": "Issue Content UOM",
+   "options": "UOM",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "issue_rounding",
+   "fieldtype": "Select",
+   "label": "Issue Rounding",
+   "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
+   "default": "Exact",
+   "depends_on": "eval:doc.include_in_warehouse_issue",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "compatibility_section",
+   "fieldtype": "Section Break",
+   "label": "Compatibility",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "qty_per_person",
+   "fieldtype": "Float",
+   "in_list_view": 0,
+   "label": "Qty For Recipe Basis",
+   "hidden": 1
+  },
+  {
+   "description": "Quantity contained in one receiving unit. Example: 40 KG per Bag.",
+   "fieldname": "receiving_capacity_qty",
+   "fieldtype": "Float",
+   "in_list_view": 0,
+   "label": "Receiving Capacity Qty",
+   "hidden": 1
+  },
+  {
+   "description": "Receiving unit used for purchase or preparation, such as Bag, Carton, or Basket.",
+   "fieldname": "receiving_capacity_uom",
+   "fieldtype": "Link",
+   "in_list_view": 0,
+   "label": "Receiving Capacity UOM",
+   "options": "UOM",
+   "hidden": 1
+  },
+  {
+   "default": "Round Up",
+   "description": "Defines how receiving quantity is rounded after conversion.",
+   "fieldname": "receiving_rounding_method",
+   "fieldtype": "Select",
+   "in_list_view": 0,
+   "label": "Receiving Rounding Method",
+   "options": "No Rounding\nRound Up\nRound Down\nHalf Round",
+   "hidden": 1
+  },
+  {
+   "fieldname": "base_receiving_uom",
+   "fieldtype": "Link",
+   "label": "Base Receiving UOM",
+   "options": "UOM",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "small_pack_qty",
+   "fieldtype": "Float",
+   "label": "Small Pack Qty",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "small_pack_uom",
+   "fieldtype": "Link",
+   "label": "Small Pack UOM",
+   "options": "UOM",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "large_pack_qty",
+   "fieldtype": "Float",
+   "label": "Large Pack Qty",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "large_pack_uom",
+   "fieldtype": "Link",
+   "label": "Large Pack UOM",
+   "options": "UOM",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "material__calculation_base",
+   "fieldtype": "Select",
+   "label": "Material  Calculation Base",
+   "options": "Per Person\nPer Output\nOutput Driver\nManual",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "qty_per_output",
+   "fieldtype": "Float",
+   "label": "Qty / Output UOM",
+   "hidden": 1,
+   "in_list_view": 1,
+   "description": "For Main Material Output recipes: quantity used in one final output unit. The Main Driver value determines output count."
+  },
+  {
+   "default": "1",
+   "fieldname": "purchase_full_pack_only",
+   "fieldtype": "Check",
+   "label": "Purchase Full Pack Only",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "default": "Recipe Ratio",
+   "description": "Defines how this material is used during operation. Recipe Ratio means the material participates in run quantity calculation. Fixed Once means one fixed quantity is used once. Fixed Every N Runs means a fixed quantity is repeated after a defined number of runs.",
+   "fieldname": "operation_qty_mode",
+   "fieldtype": "Select",
+   "label": "Operation Qty Mode",
+   "options": "Recipe Ratio\nFixed Once\nFixed Every N Runs",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "description": "Fixed quantity used in operation. The UOM is the material UOM. Example: 17 Litre Palm Oil.",
+   "fieldname": "fixed_operation_qty",
+   "fieldtype": "Float",
+   "label": "Fixed Operation Qty",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "default": "1",
+   "description": "Number of runs covered by one fixed operation quantity. Example: 3 means the fixed quantity is used once for every 3 runs.",
+   "fieldname": "operation_run_frequency",
+   "fieldtype": "Int",
+   "label": "Operation Run Frequency",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "default": "Receiving UOM",
+   "description": "Defines how operation quantity is displayed in the report. Material UOM shows base quantity like Piece or Litre. Receiving UOM shows converted quantity like Carton or Gallon. Both shows both values.",
+   "fieldname": "operation_display_uom_mode",
+   "fieldtype": "Select",
+   "label": "Operation Display UOM Mode",
+   "options": "Material UOM\nReceiving UOM\nBoth",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "is_output_driver",
+   "fieldtype": "Check",
+   "label": "Output Driver",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "driver_qty_per_output",
+   "fieldtype": "Float",
+   "label": "Driver Qty Per Output",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "driver_output_qty",
+   "fieldtype": "Float",
+   "label": "Driver Output Qty",
+   "default": "1",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "workstation",
+   "fieldtype": "Link",
+   "label": "Workstation",
+   "options": "Workstation",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "operation",
+   "fieldtype": "Link",
+   "label": "Operation",
+   "options": "Catering Operation",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "issue_policy",
+   "fieldtype": "Select",
+   "label": "Issue Policy",
+   "options": "Exact\nFull Pack\nHalf Pack\nPack + Remainder\nPouch vs Large Pack",
+   "default": "Exact",
+   "hidden": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "minimum_issue_fraction",
+   "fieldtype": "Float",
+   "label": "Minimum Issue Fraction",
+   "default": "1",
+   "hidden": 1,
+   "in_list_view": 0
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-08-29 22:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "Catering",
+ "name": "Catering Dish Material",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
