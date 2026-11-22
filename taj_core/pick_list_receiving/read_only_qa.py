@@ -29,7 +29,7 @@ def run():
         "transfer_enabled": settings_status()["transfer_enabled"],
         "settings_source": "Stock Settings > Taj",
         "settings_field_present": settings_status()["setting_present"],
-        "transfer_test_site_only": True,
+        "transfer_test_site_only": False,
         "stock_entries_created": 0,
         "stock_entries_submitted": 0,
         "missing_fields": errors,

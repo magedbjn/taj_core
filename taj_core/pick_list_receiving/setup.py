@@ -11,8 +11,7 @@ def _test_site_only():
 
 
 def ensure_role():
-    """Create the receiving role before importing the new page."""
-    _test_site_only()
+    """Create the receiving role on the current site."""
     if frappe.session.user != "Administrator" and "System Manager" not in frappe.get_roles(frappe.session.user):
         frappe.throw("Only System Manager may create the Pick List Receiver role", frappe.PermissionError)
     if not frappe.db.exists("Role", ROLE):

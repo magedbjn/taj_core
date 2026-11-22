@@ -1,8 +1,8 @@
 """Stock Settings > Taj controls Pick List Receiving. No site_config flags.
 
 The Stock Settings custom fields are defined in a source-controlled JSON schema.
-Explicit UAT-only setup creates the three custom fields. Production is never
-changed by installation or by calling this setup method.
+Explicit administrator-triggered setup creates the three custom fields.
+Transfers remain disabled unless explicitly enabled on this site.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ from pathlib import Path
 import frappe
 from frappe.utils import cint
 
-TEST_SITE = "test1.com"
 SETTING_DOCTYPE = "Stock Settings"
 SETTING_FIELD = "taj_enable_pick_list_receiving_transfer"
 SCHEMA = Path(__file__).with_name("stock_settings_taj_fields.json")
@@ -32,12 +31,16 @@ def _schema() -> list[dict]:
 
 
 def is_transfer_enabled() -> bool:
-    """Fail closed for production, missing settings, and an unchecked flag."""
-    if getattr(frappe.local, "site", None) != TEST_SITE:
-        return False
+    """Transfer is enabled only when explicitly configured on this site."""
     if not frappe.get_meta(SETTING_DOCTYPE).has_field(SETTING_FIELD):
         return False
-    return bool(cint(frappe.db.get_single_value(SETTING_DOCTYPE, SETTING_FIELD) or 0))
+
+    return bool(cint(
+        frappe.db.get_single_value(
+            SETTING_DOCTYPE,
+            SETTING_FIELD
+        ) or 0
+    ))
 
 
 def status() -> dict:
@@ -45,7 +48,7 @@ def status() -> dict:
     exists = bool(frappe.get_meta(SETTING_DOCTYPE).has_field(SETTING_FIELD))
     return {
         "site": getattr(frappe.local, "site", None),
-        "test_site_only": getattr(frappe.local, "site", None) == TEST_SITE,
+        "test_site_only": False,
         "settings_doctype": SETTING_DOCTYPE,
         "settings_tab": "Taj",
         "setting_field": SETTING_FIELD,
@@ -56,13 +59,11 @@ def status() -> dict:
 
 
 def ensure_taj_tab():
-    """Explicit idempotent test1.com setup for 3 stock-settings custom fields.
+    """Explicit idempotent setup for 3 stock-settings custom fields.
 
     Existing field names are never overwritten. No Stock Entry, stock ledger,
     Work Order or Pick List is created or modified by this setup routine.
     """
-    if getattr(frappe.local, "site", None) != TEST_SITE:
-        frappe.throw("Pick List Receiving setup is restricted to test1.com", frappe.PermissionError)
     user = frappe.session.user
     if user != "Administrator" and "System Manager" not in frappe.get_roles(user):
         frappe.throw("System Manager is required to configure Stock Settings", frappe.PermissionError)
@@ -99,7 +100,7 @@ def ensure_taj_tab():
 
     frappe.clear_cache(doctype=SETTING_DOCTYPE)
     return {
-        "site": TEST_SITE,
+        "site": frappe.local.site,
         "created": created,
         "fields_present": all(frappe.get_meta(SETTING_DOCTYPE).has_field(f["fieldname"]) for f in fields),
         "enabled": is_transfer_enabled(),

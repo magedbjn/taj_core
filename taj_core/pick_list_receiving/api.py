@@ -1,8 +1,8 @@
-"""Pick List Receiving: server-authoritative review and UAT-only stock transfer.
+"""Pick List Receiving: server-authoritative review and controlled stock transfer.
 
 Every transfer uses the native ERPNext Pick List mapper and Stock Entry
 insert/submit path. User-provided items, quantities and warehouses are ignored.
-Production is hard-blocked; enable via Stock Settings > Taj on test1.com.
+Transfer requires explicit per-site activation in Stock Settings > Taj.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from .settings import is_transfer_enabled, status as settings_status
 
 ROLE = "Pick List Receiver"
 PURPOSE = "Material Transfer for Manufacture"
-TEST_SITE = "test1.com"
 
 
 def _require_receiver():
@@ -271,11 +270,12 @@ def submit_receipt(*args, **kwargs):
 
 
 def _require_transfer_enabled():
-    """Two independent guards: hard-coded UAT site and explicit opt-in."""
-    if getattr(frappe.local, "site", None) != TEST_SITE:
-        frappe.throw(_("Stock transfer is available only on test1.com."), frappe.PermissionError)
+    """Require explicit transfer activation on the current site."""
     if not is_transfer_enabled():
-        frappe.throw(_("Stock transfer is disabled. Enable it in Stock Settings > Taj."), frappe.PermissionError)
+        frappe.throw(
+            _("Stock transfer is disabled. Enable it in Stock Settings > Taj."),
+            frappe.PermissionError,
+        )
 
 
 def _validated_fresh_mapping(pl, reviewed_rows):

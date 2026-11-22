@@ -19,7 +19,7 @@
       "label": "Enable Pick List Receiving Transfers",
       "insert_after": "taj_pick_list_receiving_section",
       "default": "0",
-      "description": "When enabled, Confirm & Transfer submits a Stock Entry and moves inventory. Restricted to test1.com during testing."
+      "description": "When enabled, Confirm & Transfer submits a Stock Entry and moves inventory. Enable only after reviewing permissions and testing this site."
     }
   ]
 }
