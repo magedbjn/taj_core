@@ -760,3 +760,34 @@ Transfer Pick List {0}?,هل تريد نقل قائمة التجهيز {0}؟
 Transferring,جارٍ النقل
 Only manufacturing Pick Lists linked to a Work Order are supported.,يسمح فقط بقوائم تجهيز الإنتاج المرتبطة بأمر عمل
 Transferred Successfully,تم النقل بنجاح
+Checklist,الفحص
+Inspection Summary,ملخص الفحص
+Answers,الإجابات
+Timing & Audit,التوقيت والتدقيق
+Scheduled and Actual Timing,التوقيت المجدول والفعلي
+Checklist QC Review,مراجعة جودة الفحص
+Quality Reviews,مراجعات الجودة
+Enable Optional Quality Review,تفعيل مراجعة الجودة الاختيارية
+Quality Review Only,للمراجعة بواسطة الجودة فقط
+Quality Review Enabled,مراجعة الجودة مفعّلة
+Record Quality Review,تسجيل مراجعة الجودة
+Open Quality Review,فتح مراجعة الجودة
+Record Review,تسجيل المراجعة
+Review Result,نتيجة المراجعة
+Overall checklist,الفحص كاملًا
+Create Non Conformance,إنشاء بلاغ عدم مطابقة
+No quality review has been recorded.,لم تُسجّل مراجعة جودة بعد.
+Quality review is optional and recorded by Quality.,مراجعة الفحص اختيارية ويُسجّلها فريق الجودة.
+Quality can record separate observations after completion.,يمكن للجودة تسجيل ملاحظات منفصلة بعد اكتمال الفحص.
+The operator skips this question. Quality records its result after completion.,يتجاوز المنفذ هذا السؤال وتسجّل الجودة نتيجته بعد اكتمال الفحص.
+Only Quality users can record a checklist review.,يمكن لمستخدمي الجودة تسجيل مراجعة الفحص.
+A different Quality user must review this checklist.,يجب أن يراجع هذا الفحص مستخدم جودة غير منفذ الفحص.
+Quality review is available only for completed checklists that enable it.,تتوفر مراجعة الجودة للفحوص المكتملة والمفعّلة فيها المراجعة.
+The selected question does not belong to this checklist.,السؤال المحدد غير موجود في هذا الفحص.
+Choose Pass or Issue.,اختر سليم أو يوجد خلل.
+Describe the issue before saving the review.,صِف الخلل قبل حفظ المراجعة.
+Only an issue observation can open a Non Conformance.,يمكن فتح بلاغ عدم مطابقة من ملاحظة تسجّل وجود خلل.
+Enable optional Quality review before adding Quality-only questions.,فعّل مراجعة الجودة الاختيارية قبل إضافة أسئلة مخصصة للجودة.
+Enable optional Quality review on the linked templates first.,فعّل مراجعة الجودة الاختيارية في القوالب المرتبطة أولًا.
+Record Quality-only results through Quality Review.,سجّل نتائج أسئلة الجودة من قسم مراجعة الجودة.
+A saved quality review cannot be edited. Add another observation.,أضف ملاحظة جديدة لتوثيق أي تغيير بعد حفظ المراجعة.

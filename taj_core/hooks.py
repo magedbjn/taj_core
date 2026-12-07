@@ -39,6 +39,7 @@ doctype_js = {
 permission_query_conditions = {
     "Checklist Answer": "taj_core.checklist.permissions.checklist_answer_query_conditions",
     "Checklist Action": "taj_core.checklist.permissions.checklist_action_query_conditions",
+    "Checklist QC Review": "taj_core.checklist.permissions.checklist_qc_review_query_conditions",
     "Employee Document Template":
         "taj_core.peopleops.doctype.employee_document_template.employee_document_template.get_permission_query_conditions",
     "Employee Letter Request":
@@ -48,6 +49,7 @@ permission_query_conditions = {
 has_permission = {
     "Checklist Answer": "taj_core.checklist.permissions.checklist_answer_has_permission",
     "Checklist Action": "taj_core.checklist.permissions.checklist_action_has_permission",
+    "Checklist QC Review": "taj_core.checklist.permissions.checklist_qc_review_has_permission",
      "Employee Document Template":
         "taj_core.peopleops.doctype.employee_document_template.employee_document_template.has_permission",
     "Employee Letter Request":

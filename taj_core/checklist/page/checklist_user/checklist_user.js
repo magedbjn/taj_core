@@ -686,7 +686,11 @@ class ChecklistUserPage {
         this.is_hydrating_controls = true;
         questions.forEach((row, index) => {
             currentGroup = this.render_question_group_heading(row, currentGroup);
-            this.render_editable_question(row, index);
+            if (Number(row.qc_only)) {
+                this.render_readonly_question(row, index);
+            } else {
+                this.render_editable_question(row, index);
+            }
         });
         this.is_hydrating_controls = false;
     }
@@ -725,8 +729,10 @@ class ChecklistUserPage {
                     <span class="question-number">${index + 1}</span>
                     <span>${this.escape(row.question_text || row.question || "")}</span>
                 </div>
-                                <div class="readonly-answer-value">
-                    <strong>${__("Answer")}:</strong> ${this.escape(row.answer || "-")}
+                <div class="readonly-answer-value">
+                    ${Number(row.qc_only)
+                        ? this.escape(__("Quality Review Only"))
+                        : `<strong>${__("Answer")}:</strong> ${this.escape(row.answer || "-")}`}
                 </div>
                 ${row.issue_note ? `<div class="readonly-answer-value"><strong>${__("System Result")}:</strong> ${this.escape(row.issue_note)}</div>` : ""}
                 ${failureReason}${affectedItems}${issueType}${userNote}${evidence}${followUp}${openActionWarning}
@@ -1382,6 +1388,11 @@ class ChecklistUserPage {
                 </div>
             `);
             return;
+        }
+        if (this.doc?.can_review_quality) {
+            $("<button>", { type: "button", class: "btn btn-default", text: __("Open Quality Review") })
+                .on("click", () => frappe.set_route("Form", "Checklist Answer", this.doc.name))
+                .appendTo(this.$actions);
         }
         if (!this.doc?.is_editable) return;
 

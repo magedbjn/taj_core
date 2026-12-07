@@ -28,7 +28,17 @@ def validate_template(doc):
     if len(question_names) != len(set(question_names)):
         frappe.throw(_("Duplicate questions are not allowed in the same template."))
 
-    if doc.assignment_type == "Specific User" and not doc.assigned_user:
+    if not getattr(doc, "enable_qc_review", 0) and frappe.db.exists(
+        "Checklist Question", {"name": ["in", question_names], "qc_only": 1}
+    ):
+        frappe.throw(_("Enable optional Quality review before adding Quality-only questions."))
+
+    # On scheduled sites, the schedule validates its own assignment.
+    if (
+        not frappe.db.exists("DocType", "Checklist Schedule")
+        and doc.assignment_type == "Specific User"
+        and not doc.assigned_user
+    ):
         frappe.throw(_("Assigned User is required when Assignment Type is Specific User."))
 
     if doc.periodicity == "Weeks of Month":

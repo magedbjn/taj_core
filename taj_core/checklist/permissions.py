@@ -1,5 +1,7 @@
 import frappe
 
+QC_REVIEW_ROLES = {"QC User", "Quality Manager"}
+
 DEFAULT_MANAGER_ROLES = {
     "Checklist Manager",
     "System Manager",
@@ -51,10 +53,33 @@ def checklist_user_belongs_to_department(doc, user=None):
     return department in _get_user_departments(user)
 
 
-def checklist_answer_has_permission(doc, user=None, permission_type=None):
+def is_qc_reviewer(user=None):
     user = user or frappe.session.user
+    return user == "Administrator" or bool(QC_REVIEW_ROLES.intersection(frappe.get_roles(user)))
+
+
+def _qc_answer_condition():
+    return (
+        "`tabChecklist Answer`.`qc_review_enabled` = 1 "
+        "AND `tabChecklist Answer`.`docstatus` = 1 "
+        "AND `tabChecklist Answer`.`status` = 'Completed'"
+    )
+
+
+def checklist_answer_has_permission(doc, user=None, permission_type=None, ptype=None):
+    user = user or frappe.session.user
+    permission_type = ptype or permission_type
 
     if is_checklist_manager(user):
+        return True
+
+    if (
+        permission_type in (None, "read", "select", "print")
+        and getattr(doc, "qc_review_enabled", 0)
+        and doc.docstatus == 1
+        and doc.status == "Completed"
+        and is_qc_reviewer(user)
+    ):
         return True
 
     assignment_type = getattr(doc, "assignment_type", None)
@@ -95,6 +120,8 @@ def checklist_answer_query_conditions(user=None):
     else:
         dept_clause = "1 = 0"
 
+    qc_clause = f"OR ({_qc_answer_condition()})" if is_qc_reviewer(user) else ""
+
     return f"""
         (
             (
@@ -112,8 +139,31 @@ def checklist_answer_query_conditions(user=None):
             )
             OR ifnull(`tabChecklist Answer`.`answer_by`, '') = {user_escaped}
             OR ifnull(`tabChecklist Answer`.`taken_by`, '') = {user_escaped}
+            {qc_clause}
         )
     """
+
+def checklist_qc_review_query_conditions(user=None):
+    if not is_qc_reviewer(user):
+        return "1 = 0"
+    return (
+        "EXISTS (SELECT 1 FROM `tabChecklist Answer` "
+        "WHERE `tabChecklist Answer`.`name` = `tabChecklist QC Review`.`checklist_answer` "
+        f"AND {_qc_answer_condition()})"
+    )
+
+
+def checklist_qc_review_has_permission(doc, user=None, ptype=None):
+    if not is_qc_reviewer(user):
+        return False
+    if ptype == "create" and not doc.checklist_answer:
+        return True
+    if not doc.checklist_answer:
+        return False
+    return frappe.has_permission(
+        "Checklist Answer", "read", doc=doc.checklist_answer, user=user
+    )
+
 
 def checklist_action_has_permission(doc, user=None, permission_type=None):
     user = user or frappe.session.user

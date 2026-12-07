@@ -9,6 +9,7 @@
   "question_link",
   "question",
   "type",
+  "qc_only",
   "question_group",
   "standard_reference",
   "yes_no_answer",
@@ -406,6 +407,13 @@
    "fieldtype": "Data",
    "label": "Issue Type",
    "depends_on": "eval: doc.has_issue"
+  },
+  {
+   "fieldname": "qc_only",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Quality Review Only",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

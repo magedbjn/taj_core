@@ -1,0 +1,100 @@
+{
+ "doctype": "DocType",
+ "name": "Checklist QC Review",
+ "module": "Checklist",
+ "engine": "InnoDB",
+ "autoname": "CHK-QCR-.YYYY.-.#####",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "editable_grid": 0,
+ "track_changes": 1,
+ "field_order": [
+  "checklist_answer",
+  "answer_row",
+  "question_text",
+  "company",
+  "result",
+  "notes",
+  "evidence_photo",
+  "non_conformance",
+  "review_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "checklist_answer",
+   "fieldtype": "Link",
+   "options": "Checklist Answer",
+   "label": "Checklist Answer",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "answer_row",
+   "fieldtype": "Data",
+   "label": "Question Row",
+   "hidden": 1
+  },
+  {
+   "fieldname": "question_text",
+   "fieldtype": "Small Text",
+   "label": "Question",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Select",
+   "label": "Review Result",
+   "options": "Pass\nIssue",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "evidence_photo",
+   "fieldtype": "Attach Image",
+   "label": "Evidence Photo"
+  },
+  {
+   "fieldname": "non_conformance",
+   "fieldtype": "Link",
+   "options": "Non Conformance",
+   "label": "Non Conformance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_key",
+   "fieldtype": "Data",
+   "label": "Review Key",
+   "hidden": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Quality Manager",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "QC User",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  }
+ ]
+}

@@ -4,6 +4,7 @@ from collections import defaultdict
 import frappe
 from frappe import _
 from frappe.exceptions import TimestampMismatchError
+from frappe.query_builder.functions import Count
 from frappe.utils import nowdate, now_datetime, get_datetime, cint, flt, cstr
 
 from taj_core.checklist.doctype.checklist_answer.checklist_answer import (
@@ -14,6 +15,7 @@ from taj_core.checklist.permissions import (
     is_checklist_manager,
     checklist_answer_has_permission,
     checklist_user_belongs_to_department,
+    is_qc_reviewer,
 )
 from taj_core.checklist.rules import (
     is_before_scheduled_start,
@@ -896,6 +898,24 @@ def get_user_dashboard_data(search_date=None):
     )
 
     serialized_history_results = [_serialize_row_doc(doc) for doc in history_results]
+    cards = my_new + my_open + team_open + serialized_history_results
+    answer_names = sorted({card["name"] for card in cards})
+    if answer_names:
+        question = frappe.qb.DocType("Checklist Answer Question")
+        counts = (
+            frappe.qb.from_(question)
+            .select(question.parent, Count(question.name).as_("questions_count"))
+            .where(
+                (question.parenttype == "Checklist Answer")
+                & (question.parentfield == "answer")
+                & question.parent.isin(answer_names)
+            )
+            .groupby(question.parent)
+            .run()
+        )
+        questions_by_answer = dict(counts)
+        for card in cards:
+            card["questions_count"] = questions_by_answer.get(card["name"], 0)
 
     completed_on_date = [
         doc for doc in serialized_history_results
@@ -1029,6 +1049,11 @@ def save_answers(docname, answers):
             for item in payload:
                 row = row_map.get(item.get("row_name"))
                 if not row:
+                    continue
+
+                if cint(getattr(row, "qc_only", 0)):
+                    if item.get("answer") not in (None, ""):
+                        frappe.throw(_("Record Quality-only results through Quality Review."))
                     continue
 
                 if "answer" in item:
@@ -1191,7 +1216,7 @@ def quick_pass_checklist(docname):
 
     changed = False
     for row in doc.answer:
-        if cstr(getattr(row, "answer", "")).strip():
+        if cint(getattr(row, "qc_only", 0)) or cstr(getattr(row, "answer", "")).strip():
             continue
 
         meta = get_question_meta(row)
@@ -1350,6 +1375,7 @@ def serialize_checklist_answer(doc):
             "answer_options": meta.answer_select or "",
             "is_required": cint(getattr(meta, "is_required", 1)),
             "quick_pass_allowed": cint(getattr(meta, "quick_pass_allowed", 0)),
+            "qc_only": cint(getattr(row, "qc_only", 0)),
             "answer_min_int": getattr(meta, "answer_min_int", None),
             "answer_max_int": getattr(meta, "answer_max_int", None),
             "answer_min_float": getattr(meta, "answer_min_float", None),
@@ -1449,6 +1475,10 @@ def serialize_checklist_answer(doc):
         "is_editable": is_editable,
         "is_time_locked": cint(is_time_locked),
         "can_quick_pass": cint(bool(is_editable and _template_quick_pass_enabled(doc.template))),
+        "can_review_quality": bool(
+            cint(getattr(doc, "qc_review_enabled", 0))
+            and doc.docstatus == 1 and doc.status == "Completed" and is_qc_reviewer()
+        ),
         "can_reassign": is_checklist_manager(frappe.session.user) and doc.docstatus == 0 and doc.status not in ("Completed", "Auto Closed"),
         "has_issue": 1 if result_status != "Normal" else 0,
         "result_status": result_status,

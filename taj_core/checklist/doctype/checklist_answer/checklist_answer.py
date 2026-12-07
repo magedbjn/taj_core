@@ -53,6 +53,7 @@ class ChecklistAnswer(Document):
         self.validate_schedule_identity()
         self.load_questions_from_template()
         sync_row_answer_fields(self)
+        self.validate_qc_only_answers()
         sync_worker_rows(self)
         validate_worker_rows(self)
         update_worker_summary(self)
@@ -60,6 +61,18 @@ class ChecklistAnswer(Document):
         set_expired_status_if_needed(self)
         self.set_draft_status()
         evaluate_checklist_result(self)
+
+    def validate_qc_only_answers(self):
+        previous = self.get_doc_before_save()
+        original_rows = {row.name: row for row in previous.answer} if previous else {}
+        if previous and cint(self.qc_review_enabled) != cint(previous.qc_review_enabled):
+            frappe.throw(_("The Quality review setting cannot change after a checklist is generated."))
+        for row in self.answer:
+            original = original_rows.get(row.name)
+            if original and cint(row.qc_only) != cint(original.qc_only):
+                frappe.throw(_("The Quality-only setting cannot change after a checklist is generated."))
+            if cint(row.qc_only) and not is_blank(row.answer):
+                frappe.throw(_("Record Quality-only results through Quality Review."))
 
     def after_insert(self):
         if getattr(self.flags, "ignore_due_date_update", False):
@@ -199,7 +212,7 @@ class ChecklistAnswer(Document):
             self.template,
             [
                 "department", "plant_floor", "warehouse", "asset", "assigned_user", "assignment_type",
-                "enable_worker_check", "required_worker_count", "default_worker_company",
+                "enable_qc_review", "enable_worker_check", "required_worker_count", "default_worker_company",
                 "default_worker_supplier", "worker_failure_reason_options", "cycle_behavior",
                 "notify_on_overdue", "escalate_after_minutes", "escalation_user", "required_before_production",
             ],
@@ -238,6 +251,8 @@ class ChecklistAnswer(Document):
         if answer_meta.has_field("assignment_type"):
             self.assignment_type = getattr(operational, "assignment_type", None) or "Any User in Department"
         self.assigned_user = getattr(operational, "assigned_user", None)
+
+        self.qc_review_enabled = cint(template.enable_qc_review)
 
         if answer_meta.has_field("enable_worker_check"):
             self.enable_worker_check = cint(getattr(template, "enable_worker_check", 0))
@@ -544,6 +559,7 @@ def build_answer_rows_from_template(doc, force=False):
         "notify_department",
         "notify_user",
         "require_verification",
+        "qc_only",
     )
 
     for template_row in template.questions:
@@ -580,6 +596,8 @@ def build_answer_rows_from_template(doc, force=False):
         for fieldname in snapshot_fields:
             if child_meta.has_field(fieldname):
                 value = getattr(question_doc, fieldname, None)
+                if fieldname in ("is_required", "quick_pass_allowed") and cint(getattr(question_doc, "qc_only", 0)):
+                    value = 0
                 if fieldname == "is_required" and value in (None, ""):
                     value = 1
                 if fieldname == "issue_severity" and not value:

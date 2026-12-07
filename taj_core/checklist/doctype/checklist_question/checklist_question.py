@@ -29,6 +29,19 @@ class ChecklistQuestion(Document):
         self.standard_reference = " | ".join(labels)
 
     def validate(self):
+        if getattr(self, "qc_only", 0):
+            self.is_required = 0
+            self.quick_pass_allowed = 0
+            if not self.is_new() and self.has_value_changed("qc_only"):
+                templates = frappe.get_all(
+                    "Checklist Question Entry",
+                    filters={"question": self.name, "parenttype": "Checklist Question Template"},
+                    pluck="parent",
+                )
+                if templates and frappe.db.exists(
+                    "Checklist Question Template", {"name": ["in", templates], "enable_qc_review": 0}
+                ):
+                    frappe.throw(_("Enable optional Quality review on the linked templates first."))
         self._sync_standard_reference()
         min_value = None
         max_value = None
