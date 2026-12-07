@@ -100,6 +100,11 @@ def _batches(row):
     if bundle:
         bundle_doc = frappe.get_doc("Serial and Batch Bundle", bundle)
         batch_names.update(e.batch_no for e in bundle_doc.get("entries") if e.batch_no)
+    if row.get("parenttype") in ("Purchase Receipt", "Purchase Invoice"):
+        rejected_bundle = row.get("rejected_serial_and_batch_bundle")
+        if rejected_bundle:
+            bundle_doc = frappe.get_doc("Serial and Batch Bundle", rejected_bundle)
+            batch_names.update(e.batch_no for e in bundle_doc.get("entries") if e.batch_no)
     return batch_names
 
 
@@ -315,6 +320,28 @@ def _purchase_lines(doc, source_doctype, source_link, label, is_submit=False, st
         # Never infer or enforce Batch.taj_brand for non-tracked Items.
         if not tracking:
             continue
+        # Required and ordered Brands are constraints, not editable receipt data.
+        expected = required
+        if doc.doctype == "Purchase Receipt" or doc.doctype == "Purchase Invoice":
+            source_name = row.get(source_link)
+            if source_name:
+                ordered = brand(frappe.db.get_value(source_doctype, source_name, "brand"))
+                if expected and ordered and expected != ordered:
+                    frappe.throw(_("{0}, row {1}: Ordered Brand differs from Required Brand.").format(label, row.idx))
+                expected = expected or ordered
+            if doc.doctype == "Purchase Invoice" and row.get("pr_detail"):
+                received = _sync_required(row, "Purchase Receipt Item", row.pr_detail, label, include_brand=True)
+                received_brand = brand(received.brand)
+                if expected and received_brand and expected != received_brand:
+                    frappe.throw(_("{0}, row {1}: Receipt Brand differs from Ordered Brand.").format(label, row.idx))
+                expected = expected or brand(received.taj_required_brand) or received_brand
+                if received_brand and expected != received_brand:
+                    frappe.throw(_("{0}, row {1}: Receipt Brand differs from Required Brand.").format(label, row.idx))
+        chosen = brand(row.get("brand"))
+        if expected and chosen and expected != chosen:
+            frappe.throw(_("{0}, row {1}: Brand {2} differs from required/ordered Brand {3}.").format(label, row.idx, chosen, expected))
+        if expected and not chosen:
+            row.brand = expected
         # The native row.brand is the single purchasing identity: offered or
         # ordered on SQ/PO, physically verified on PR/stock-updating PI.
         actual = (
@@ -376,6 +403,10 @@ def validate_purchase_order(doc, method=None):
 def validate_purchase_receipt(doc, method=None):
     if doc.docstatus == 2:
         return
+    if doc.get("is_return"):
+        for row in doc.get("items") or []:
+            if row.get("purchase_receipt_item"):
+                _check_source_brand(doc, row, "Purchase Receipt Item", "purchase_receipt_item", "Purchase Receipt", inherit_on_order=True)
     _purchase_lines(doc, "Purchase Order Item", "purchase_order_item", "Purchase Receipt", doc._action == "submit", stock=True)
     # Compare after deriving row.brand from Batch; otherwise a blank commercial
     # field could bypass the purchased supplier Brand restriction.
