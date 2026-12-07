@@ -235,3 +235,19 @@ elif isinstance(_taj_receiving_existing, str):
 else:
     doctype_js["Pick List"] = _taj_receiving_js
 # END TAJ_PICK_LIST_RECEIVING_V03
+
+
+# TAJ PURCHASE BRAND V16 LOCAL FIX
+# Additive only: preserve all existing hooks, including local Pick List work.
+for _taj_purchase_dt in ("Purchase Order", "Purchase Receipt", "Purchase Invoice", "Supplier Quotation"):
+    _taj_purchase_mixin = "taj_core.brand.purchase_brand_v16.PurchaseBrandMixin"
+    _taj_mixins = extend_doctype_class.setdefault(_taj_purchase_dt, [])
+    if _taj_purchase_mixin not in _taj_mixins:
+        _taj_mixins.append(_taj_purchase_mixin)
+    _taj_purchase_js = "public/js/purchase_brand_v16.js"
+    _taj_scripts = doctype_js.get(_taj_purchase_dt, [])
+    if isinstance(_taj_scripts, str):
+        _taj_scripts = [_taj_scripts]
+    if _taj_purchase_js not in _taj_scripts:
+        _taj_scripts = [*_taj_scripts, _taj_purchase_js]
+    doctype_js[_taj_purchase_dt] = _taj_scripts

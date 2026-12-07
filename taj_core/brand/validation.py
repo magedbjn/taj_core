@@ -100,6 +100,11 @@ def _batches(row):
     if bundle:
         bundle_doc = frappe.get_doc("Serial and Batch Bundle", bundle)
         batch_names.update(e.batch_no for e in bundle_doc.get("entries") if e.batch_no)
+    if row.get("parenttype") in ("Purchase Receipt", "Purchase Invoice"):
+        rejected = row.get("rejected_serial_and_batch_bundle")
+        if rejected:
+            bundle_doc = frappe.get_doc("Serial and Batch Bundle", rejected)
+            batch_names.update(e.batch_no for e in bundle_doc.get("entries") if e.batch_no)
     return batch_names
 
 
@@ -154,6 +159,9 @@ def validate_batch(doc, method=None):
     # A tracked Batch always needs a physical identity, without any site flag.
     tracked = bool(frappe.get_cached_value("Item", doc.item, "taj_brand_tracking"))
     field = batch_brand_field()
+    if tracked and not brand(doc.get(field)) and doc.is_new():
+        from .purchase_brand_v16 import set_new_batch_brand
+        set_new_batch_brand(doc, field)
     current = brand(doc.get(field))
     if tracked and not current:
         frappe.throw(_("Batch {0}: Actual Brand is required for a Brand-tracked Item.").format(
@@ -315,6 +323,11 @@ def _purchase_lines(doc, source_doctype, source_link, label, is_submit=False, st
         # Never infer or enforce Batch.taj_brand for non-tracked Items.
         if not tracking:
             continue
+        # A manufacturing requirement is never optional at purchasing/receipt.
+        if required and not brand(row.get("brand")):
+            row.brand = required
+        if brand(row.get("brand")) and not frappe.db.exists("Brand", brand(row.get("brand"))):
+            frappe.throw(_("{0}, row {1}: Brand {2} does not exist.").format(label, row.idx, row.get("brand")))
         # The native row.brand is the single purchasing identity: offered or
         # ordered on SQ/PO, physically verified on PR/stock-updating PI.
         actual = (
@@ -345,8 +358,8 @@ def _check_source_brand(doc, row, upstream_doctype, link, label, inherit_on_orde
         frappe.throw(_("{0}, row {1}: Brand differs from referenced {2} ({3}).").format(
             label, row.idx, upstream_doctype, source_name
         ))
-    # A supplier quotation is a commercial offer; inherit its requested brand
-    # into a PO. Never silently claim that a physical receipt matches an order.
+    # The source Brand is the locked commercial constraint. Receiving staff
+    # must physically verify it; a different explicit value is rejected.
     if source_brand and not chosen and inherit_on_order:
         row.brand = source_brand
 
@@ -376,6 +389,10 @@ def validate_purchase_order(doc, method=None):
 def validate_purchase_receipt(doc, method=None):
     if doc.docstatus == 2:
         return
+    for row in doc.get("items") or []:
+        if doc.get("is_return") and row.get("purchase_receipt_item"):
+            _check_source_brand(doc, row, "Purchase Receipt Item", "purchase_receipt_item", "Purchase Receipt", inherit_on_order=True)
+        _check_source_brand(doc, row, "Purchase Order Item", "purchase_order_item", "Purchase Receipt", inherit_on_order=True)
     _purchase_lines(doc, "Purchase Order Item", "purchase_order_item", "Purchase Receipt", doc._action == "submit", stock=True)
     # Compare after deriving row.brand from Batch; otherwise a blank commercial
     # field could bypass the purchased supplier Brand restriction.
@@ -386,6 +403,9 @@ def validate_purchase_receipt(doc, method=None):
 def validate_purchase_invoice(doc, method=None):
     if doc.docstatus == 2:
         return
+    for row in doc.get("items") or []:
+        _check_source_brand(doc, row, "Purchase Receipt Item", "pr_detail", "Purchase Invoice", inherit_on_order=True)
+        _check_source_brand(doc, row, "Purchase Order Item", "po_detail", "Purchase Invoice", inherit_on_order=True)
     _purchase_lines(doc, "Purchase Order Item", "po_detail", "Purchase Invoice", doc._action == "submit", stock=bool(doc.get("update_stock")))
     for row in doc.get("items") or []:
         _check_source_brand(doc, row, "Purchase Receipt Item", "pr_detail", "Purchase Invoice")
@@ -403,6 +423,13 @@ def _bind_batches(doc):
         required = require_tracked_brand(row.item_code, row.get("taj_required_brand"), doc.doctype)
         if not tracked and not required:
             continue
+        # ERPNext may write auto-created bundles directly to the child row
+        # during stock posting, without updating the in-memory document.
+        for fieldname in ("batch_no", "serial_and_batch_bundle", "rejected_serial_and_batch_bundle"):
+            if row.meta.has_field(fieldname):
+                posted_value = frappe.db.get_value(row.doctype, row.name, fieldname)
+                if posted_value:
+                    row.set(fieldname, posted_value)
         actual = _resolve_stock_actual_brand(row, doc.doctype)
         if not actual:
             frappe.throw(_("{0}, row {1}: Cannot bind a Batch without an actual received Brand.").format(

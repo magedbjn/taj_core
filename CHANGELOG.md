@@ -22,3 +22,17 @@
 - Allow Item and Variant printing when Less Than 1 rules exist.
 - Display the literal phrase "أقل من ١ جم" or "أقل من ١ ملجم" for selected nutrients, without scaling or calculating their daily-value percentage.
 - Continue scaling other nutrients by package weight.
+
+## [26.12.07] - 2026-12-07
+
+### Fixed
+- Preserve actual purchasing Brand for tracked Items through the v16 Item refresh and Link validation, using the native Brand field.
+- Inherit and lock ordered/required Brand, require the physical Brand when receiving unrestricted orders, and validate source rows, accepted/rejected bundles, invoices and returns.
+- Bind new Batches to a verified Brand, reject mixed-Brand bundles and ambiguous automatic Batch creation, and protect historical Batch Brand identity.
+- Include an explicit, checksum-guarded deployment of the three existing Purchase Receipt expiry Server Scripts to cover rejected quantities and both accepted/rejected Batches. No automatic migration or new Server Script records.
+
+### Validation
+- test1.com: 38 passed in Round 2; case 35 was revised to require safe refusal under the existing one-Batch-per-row expiry policy. Round 3: 12/12 passed after the expiry fix. Counts matched after rollback.
+- Seven historical unbranded Batches had no positive stock in the sampled Item audit. Browser lock/receiving-user permission UAT and full post-fix regression remain pending; no claim of universal coverage.
+- Deploy database changes separately after the code update with `bench --site SITE execute taj_core.brand.purchase_expiry_release_26_12_07.apply --kwargs '{"expected_site":"SITE"}'`. Replace SITE with the actual target site. The deployment refuses divergent script sources and backs up existing scripts. Do not bypass a checksum failure.
+- Unrelated local Pick List work is not included.
