@@ -799,3 +799,6 @@ Checklist Audit Evidence,سجل الفحص للتدقيق
 Checklist Workforce Readiness,جاهزية طاقم الوردية
 Quality review details are available to authorized users.,تفاصيل مراجعة الجودة متاحة للمخولين.
 Qualified staffing is based on present workers who passed inspection.,يُحسب العدد المجتاز من العمال الحاضرين الذين اجتازوا الفحص.
+Reassign User,إعادة إسناد الفحص
+Checklist reassigned.,تمت إعادة إسناد الفحص.
+You can only reassign open checklists in your department.,يمكنك إعادة إسناد الفحوص المفتوحة في قسمك فقط.

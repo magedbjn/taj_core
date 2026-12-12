@@ -1330,10 +1330,39 @@ class ChecklistUserPage {
         dialog.show();
     }
 
+    open_reassign_dialog() {
+        const docname = this.doc.name;
+        frappe.prompt([{
+            label: __("User"),
+            fieldname: "new_user",
+            fieldtype: "Link",
+            options: "User",
+            reqd: 1,
+            get_query: () => ({
+                query: "taj_core.checklist.api.get_reassign_users",
+                filters: { checklist_answer: docname }
+            }),
+        }], async ({ new_user }) => {
+            await frappe.call({
+                method: "taj_core.checklist.api.reassign_checklist_answer",
+                args: { docname, new_user },
+                freeze: true,
+            });
+            frappe.show_alert({ message: __("Checklist reassigned."), indicator: "green" });
+            await this.load_dashboard();
+            if (this.selectedDocname === docname) await this.load_doc(docname);
+        }, __("Reassign User"), __("Apply"));
+    }
+
     render_actions() {
         this.$actions.empty();
+        if (this.doc?.can_reassign_in_department) {
+            $("<button>", { type: "button", class: "btn btn-default", text: __("Reassign User") })
+                .on("click", () => this.open_reassign_dialog())
+                .appendTo(this.$actions);
+        }
         if (Number(this.doc?.is_time_locked || 0) === 1) {
-            this.$actions.html(`
+            this.$actions.append(`
                 <div class="alert alert-warning mb-0">
                     <strong>${__("Scheduled start")}:</strong>
                     ${this.escape(this.doc.scheduled_start_at || "-")}
@@ -1354,7 +1383,7 @@ class ChecklistUserPage {
             && this.can_quick_pass_row(row)
         );
 
-        this.$actions.html(`
+        this.$actions.append(`
             <div class="submit-area checklist-action-row">
                 ${hasQuickPassRows ? `<button class="btn btn-default btn-quick-pass" type="button">✓ ${__("All OK")}</button>` : ""}
                 <button class="btn btn-primary btn-submit-doc" type="button">${__("Submit")}</button>

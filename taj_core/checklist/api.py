@@ -12,6 +12,8 @@ from taj_core.checklist.doctype.checklist_answer.checklist_answer import (
     get_question_meta,
 )
 from taj_core.checklist.permissions import (
+    can_reassign_checklist_in_department,
+    checklist_user_belongs_to_department,
     is_checklist_manager,
     checklist_answer_has_permission,
     checklist_user_is_in_execution_scope,
@@ -255,16 +257,23 @@ def create_checklist_answer(template_name):
     return response
 
 
+def _check_reassignment_scope(doc):
+    if is_checklist_manager():
+        return False
+    if can_reassign_checklist_in_department(doc, frappe.session.user):
+        return True
+    frappe.throw(_("You can only reassign open checklists in your department."), frappe.PermissionError)
+
+
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_reassign_users(doctype, txt, searchfield, start, page_len, filters):
-    _ensure_manager()
-
     filters = filters or {}
     docname = filters.get("checklist_answer")
     if not docname:
         frappe.throw(_("Checklist Answer is required."))
     doc = frappe.get_doc("Checklist Answer", docname)
+    department_only = _check_reassignment_scope(doc)
     doc.check_permission("read")
     department = doc.department
     group = get_checklist_execution_group(doc)
@@ -288,7 +297,7 @@ def get_reassign_users(doctype, txt, searchfield, start, page_len, filters):
                   AND gm.parenttype = 'User Group' AND gm.parentfield = 'user_group_members'
             )
         """)
-    else:
+    if department_only or not group:
         conditions.append("e.status = 'Active'")
         if department:
             conditions.append("e.department = %(department)s")
@@ -317,14 +326,13 @@ def get_reassign_users(doctype, txt, searchfield, start, page_len, filters):
 
 @frappe.whitelist()
 def reassign_checklist_answer(docname, new_user):
-    _ensure_manager()
-
     if not docname:
         frappe.throw(_("Checklist Answer is required."))
     if not new_user:
         frappe.throw(_("User is required."))
 
     doc = frappe.get_doc("Checklist Answer", docname, for_update=True)
+    department_only = _check_reassignment_scope(doc)
     doc.check_permission("read")
 
     if doc.docstatus != 0 or doc.status in ("Completed", "Auto Closed"):
@@ -341,6 +349,8 @@ def reassign_checklist_answer(docname, new_user):
                 "user_id": new_user, "department": doc.department, "status": "Active",
             })
         )
+    if department_only and not checklist_user_belongs_to_department(doc, new_user):
+        eligible = False
     if not eligible:
         frappe.throw(_("Selected user is not eligible for this checklist."), frappe.PermissionError)
 
@@ -1498,6 +1508,7 @@ def serialize_checklist_answer(doc):
             cint(getattr(doc, "qc_review_enabled", 0))
             and doc.docstatus == 1 and doc.status == "Completed" and is_qc_reviewer()
         ),
+        "can_reassign_in_department": can_reassign_checklist_in_department(doc, frappe.session.user),
         "can_reassign": is_checklist_manager(frappe.session.user) and doc.docstatus == 0 and doc.status not in ("Completed", "Auto Closed"),
         "has_issue": 1 if result_status != "Normal" else 0,
         "result_status": result_status,

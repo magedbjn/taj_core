@@ -1,6 +1,7 @@
 import frappe
 
 QC_REVIEW_ROLES = {"QC User", "Quality Manager"}
+DEPARTMENT_REASSIGN_ROLE = "Checklist Department Reassign"
 
 DEFAULT_MANAGER_ROLES = {
     "Checklist Manager",
@@ -51,6 +52,20 @@ def checklist_user_belongs_to_department(doc, user=None):
         return False
 
     return department in _get_user_departments(user)
+
+
+def get_reassignment_departments(user):
+    if DEPARTMENT_REASSIGN_ROLE not in frappe.get_roles(user):
+        return set()
+    return _get_user_departments(user)
+
+
+def can_reassign_checklist_in_department(doc, user):
+    return (
+        doc.docstatus == 0
+        and doc.status not in ("Completed", "Auto Closed")
+        and doc.department in get_reassignment_departments(user)
+    )
 
 
 def get_checklist_execution_group(doc):
@@ -110,6 +125,9 @@ def checklist_answer_has_permission(doc, user=None, permission_type=None, ptype=
     ):
         return True
 
+    if permission_type in (None, "read", "select") and can_reassign_checklist_in_department(doc, user):
+        return True
+
     assignment_type = getattr(doc, "assignment_type", None)
     assigned_user = getattr(doc, "assigned_user", None)
     answer_by = getattr(doc, "answer_by", None)
@@ -152,6 +170,13 @@ def checklist_answer_query_conditions(user=None):
         dept_clause = "1 = 0"
 
     qc_clause = f"OR ({_qc_answer_condition()})" if is_qc_reviewer(user) else ""
+
+    reassign_clause = ""
+    if departments and DEPARTMENT_REASSIGN_ROLE in frappe.get_roles(user):
+        reassign_clause = (
+            f"OR ({dept_clause} AND `tabChecklist Answer`.`docstatus` = 0 "
+            "AND `tabChecklist Answer`.`status` NOT IN ('Completed', 'Auto Closed'))"
+        )
 
     group_exists = ""
     member_exists = ""
@@ -199,6 +224,7 @@ def checklist_answer_query_conditions(user=None):
             OR ifnull(`tabChecklist Answer`.`taken_by`, '') = {user_escaped}
           ))
             {qc_clause}
+            {reassign_clause}
         )
     """
 

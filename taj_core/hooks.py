@@ -20,6 +20,8 @@ add_to_apps_screen = [
 
 required_apps = ["erpnext", "hrms"]
 
+fixtures = [{"dt": "Role", "filters": [["name", "=", "Checklist Department Reassign"]]}]
+
 app_include_js = [
     "/assets/taj_core/js/item_uom.js",
 ]
