@@ -349,6 +349,7 @@ def reassign_checklist_answer(docname, new_user):
     if hasattr(doc, "taken_by"):
         doc.taken_by = None
 
+    doc.flags.skip_automatic_claim = True
     doc.flags.ignore_due_date_update = True
     doc.save(ignore_permissions=True)
     doc.reload()
@@ -374,6 +375,7 @@ def assign_checklist_answer_to_team(docname):
     if hasattr(doc, "taken_by"):
         doc.taken_by = None
 
+    doc.flags.skip_automatic_claim = True
     doc.flags.ignore_due_date_update = True
     doc.save(ignore_permissions=True)
     doc.reload()
@@ -456,6 +458,7 @@ def release_checklist_answer(docname):
         )
 
     doc.taken_by = None
+    doc.flags.skip_automatic_claim = True
     doc.flags.ignore_due_date_update = True
     doc.save(ignore_permissions=True)
     doc.reload()

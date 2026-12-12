@@ -16,7 +16,7 @@
 - Nutrition Facts Ar (10x7): use a shared SFDA/GSO 2233:2021 daily-value reference for the printed, rounded quantities: total fat 70 g, saturated fat 20 g, sodium 2400 mg, carbohydrates 260 g, cholesterol 300 mg, fiber 28 g, protein 50 g, and added sugars 50 g; leave the percentage for total sugars blank.
 
 ### Fixed
-- Checklist schedules can restrict execution to a designated user group. Shared task access and reassignment respect group membership, and concurrent updates are serialized on the inspection record.
+- Checklist schedules can restrict execution to a designated user group. Shared task access and reassignment respect group membership, and concurrent updates are serialized on the inspection record. Reassigning or releasing a started inspection preserves its answers without claiming the record for the person changing the assignment.
 - Checklist templates can be saved without an assignee when assignment is managed by Checklist Schedule.
 - Checklist answers that are blank or not applicable no longer log a pass observation against open actions.
 - Checklist User cards show the question count stored on each inspection.
