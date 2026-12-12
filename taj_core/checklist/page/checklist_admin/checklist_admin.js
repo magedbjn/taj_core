@@ -901,7 +901,7 @@ class ChecklistAnswerManagerPage {
                     get_query: () => ({
                         query: "taj_core.checklist.api.get_reassign_users",
                         filters: {
-                            department: this.doc?.department || ""
+                            checklist_answer: this.doc?.name || ""
                         }
                     })
                 }],

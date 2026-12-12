@@ -53,6 +53,34 @@ def checklist_user_belongs_to_department(doc, user=None):
     return department in _get_user_departments(user)
 
 
+def get_checklist_execution_group(doc):
+    schedule = doc.get("schedule")
+    if not schedule or not frappe.db.has_column("Checklist Schedule", "execution_user_group"):
+        return None
+    return frappe.db.get_value("Checklist Schedule", schedule, "execution_user_group")
+
+
+def is_enabled_execution_member(group, user):
+    if user in ("Guest", "Administrator"):
+        return False
+    return bool(
+        frappe.db.exists("User", {"name": user, "enabled": 1, "user_type": "System User"})
+        and frappe.db.exists("User Group Member", {
+            "parent": group, "parenttype": "User Group",
+            "parentfield": "user_group_members", "user": user,
+        })
+    )
+
+
+def checklist_user_is_in_execution_scope(doc, user):
+    group = get_checklist_execution_group(doc)
+    if group:
+        return is_enabled_execution_member(group, user)
+    if doc.get("assignment_type") == "Any User in Department":
+        return checklist_user_belongs_to_department(doc, user)
+    return True
+
+
 def is_qc_reviewer(user=None):
     user = user or frappe.session.user
     return user == "Administrator" or bool(QC_REVIEW_ROLES.intersection(frappe.get_roles(user)))
@@ -86,24 +114,27 @@ def checklist_answer_has_permission(doc, user=None, permission_type=None, ptype=
     assigned_user = getattr(doc, "assigned_user", None)
     answer_by = getattr(doc, "answer_by", None)
     taken_by = getattr(doc, "taken_by", None)
-    department = getattr(doc, "department", None)
-
     if permission_type == "create":
         return False
 
+    if not checklist_user_is_in_execution_scope(doc, user):
+        return False
+
     if assignment_type == "Specific User":
+        if permission_type in ("write", "submit"):
+            return assigned_user == user and (not taken_by or taken_by == user)
         return assigned_user == user or answer_by == user or taken_by == user
 
     if assignment_type == "Any User in Department":
-        if not checklist_user_belongs_to_department(doc, user):
-            return False
-
         return (
             (not taken_by)
             or taken_by == user
-            or answer_by == user
-            or assigned_user == user
+            or (
+                permission_type not in ("write", "submit")
+                and (answer_by == user or assigned_user == user)
+            )
         )
+    return False
 
 
 def checklist_answer_query_conditions(user=None):
@@ -122,15 +153,42 @@ def checklist_answer_query_conditions(user=None):
 
     qc_clause = f"OR ({_qc_answer_condition()})" if is_qc_reviewer(user) else ""
 
+    group_exists = ""
+    member_exists = ""
+    if frappe.db.has_column("Checklist Schedule", "execution_user_group"):
+        scoped_schedule = """
+            FROM `tabChecklist Schedule` schedule
+            WHERE schedule.name = `tabChecklist Answer`.schedule
+              AND IFNULL(schedule.execution_user_group, '') != ''
+        """
+        group_exists = f"EXISTS (SELECT 1 {scoped_schedule})"
+        member_exists = f"""
+            EXISTS (
+                SELECT 1 {scoped_schedule}
+                  AND EXISTS (
+                      SELECT 1 FROM `tabUser Group Member` gm
+                      JOIN `tabUser` account ON account.name = gm.user
+                      WHERE gm.parent = schedule.execution_user_group
+                        AND gm.parenttype = 'User Group'
+                        AND gm.parentfield = 'user_group_members'
+                        AND account.name = {user_escaped}
+                        AND account.enabled = 1 AND account.user_type = 'System User'
+                  )
+            )
+        """
+    scope_clause = f"(NOT ({group_exists}) OR ({member_exists}))" if group_exists else "1 = 1"
+    team_clause = f"({dept_clause} OR ({member_exists}))" if member_exists else dept_clause
+
     return f"""
         (
+          ({scope_clause} AND (
             (
                 `tabChecklist Answer`.`assignment_type` = 'Specific User'
                 AND `tabChecklist Answer`.`assigned_user` = {user_escaped}
             )
             OR (
                 `tabChecklist Answer`.`assignment_type` = 'Any User in Department'
-                AND {dept_clause}
+                AND {team_clause}
                 AND (
                     ifnull(`tabChecklist Answer`.`taken_by`, '') = ''
                     OR `tabChecklist Answer`.`taken_by` = {user_escaped}
@@ -139,6 +197,7 @@ def checklist_answer_query_conditions(user=None):
             )
             OR ifnull(`tabChecklist Answer`.`answer_by`, '') = {user_escaped}
             OR ifnull(`tabChecklist Answer`.`taken_by`, '') = {user_escaped}
+          ))
             {qc_clause}
         )
     """
