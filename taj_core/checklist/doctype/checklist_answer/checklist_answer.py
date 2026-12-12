@@ -992,7 +992,10 @@ def evaluate_checklist_result(doc):
                 row.evidence_photo = ""
 
     if cint(getattr(doc, "enable_worker_check", 0)):
-        if cint(getattr(doc, "worker_shortage_count", 0)) > 0:
+        roster = summarize_workers(
+            getattr(doc, "workers", None) or [], getattr(doc, "required_worker_count", 0)
+        )
+        if roster["qualified_shortage"] > 0:
             has_any_issue = True
         if any(cstr(getattr(row, "inspection_status", "") or "").strip() == "Fail" for row in (getattr(doc, "workers", None) or [])):
             has_any_issue = True

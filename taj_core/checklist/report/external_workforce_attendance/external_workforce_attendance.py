@@ -43,10 +43,12 @@ def get_columns():
         {"label": _("Corrected Immediately"), "fieldname": "corrected_immediately", "fieldtype": "Check", "width": 125},
         {"label": _("Required"), "fieldname": "required_worker_count", "fieldtype": "Int", "width": 80},
         {"label": _("Present"), "fieldname": "present_worker_count", "fieldtype": "Int", "width": 75},
+        {"label": _("Qualified Workers"), "fieldname": "qualified_worker_count", "fieldtype": "Int", "width": 105},
+        {"label": _("Qualified Worker Shortage"), "fieldname": "qualified_worker_shortage", "fieldtype": "Int", "width": 130},
         {"label": _("Absent"), "fieldname": "absent_worker_count", "fieldtype": "Int", "width": 75},
         {"label": _("Replacements"), "fieldname": "replacement_worker_count", "fieldtype": "Int", "width": 95},
         {"label": _("Shortage"), "fieldname": "worker_shortage_count", "fieldtype": "Int", "width": 80},
-        {"label": _("Staffing Status"), "fieldname": "worker_requirement_status", "fieldtype": "Data", "width": 105},
+        {"label": _("Attendance Status"), "fieldname": "worker_requirement_status", "fieldtype": "Data", "width": 105},
         {"label": _("Completed At"), "fieldname": "completed_at", "fieldtype": "Datetime", "width": 150},
     ]
 
@@ -95,6 +97,8 @@ def get_data(filters):
             cw.corrected_immediately,
             ca.required_worker_count,
             ca.present_worker_count,
+            COALESCE(qualified.total, 0) AS qualified_worker_count,
+            GREATEST(COALESCE(ca.required_worker_count, 0) - COALESCE(qualified.total, 0), 0) AS qualified_worker_shortage,
             ca.absent_worker_count,
             ca.replacement_worker_count,
             ca.worker_shortage_count,
@@ -102,6 +106,13 @@ def get_data(filters):
             ca.completed_at
         FROM `tabChecklist Answer` ca
         INNER JOIN `tabChecklist Worker Entry` cw ON cw.parent = ca.name
+        LEFT JOIN (
+            SELECT parent, COUNT(*) AS total
+            FROM `tabChecklist Worker Entry`
+            WHERE parenttype = 'Checklist Answer' AND parentfield = 'workers'
+              AND presence_status = 'Present' AND inspection_status = 'Pass'
+            GROUP BY parent
+        ) qualified ON qualified.parent = ca.name
         WHERE {' AND '.join(conditions)}
         ORDER BY ca.posting_date DESC, ca.name DESC, cw.idx ASC
         """,

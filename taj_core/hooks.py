@@ -216,6 +216,7 @@ jinja = {
     "methods": [
         "taj_core.qc.nutrition_label_service.get_public_print_context",
         "frappe.utils.print_format_generator.get_qr_code",
+        "taj_core.checklist.print_context.get_checklist_audit_reviews",
     ]
 }
 # END TAJ_NUTRITION_AUTO_V2

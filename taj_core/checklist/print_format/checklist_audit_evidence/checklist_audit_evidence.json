@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "name": "Checklist Audit Evidence",
+ "module": "Checklist",
+ "doc_type": "Checklist Answer",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_for": "DocType",
+ "print_format_type": "Jinja",
+ "pdf_generator": "chrome",
+ "disabled": 0,
+ "font_size": 10,
+ "margin_top": 13,
+ "margin_bottom": 13,
+ "margin_left": 13,
+ "margin_right": 13,
+ "html": "\n<style>\n.checksheet {font-size:10pt;color:#18282b;line-height:1.45}\n.checksheet h1 {font-size:18pt;border-bottom:2px solid #08665d;padding-bottom:5pt;margin:4pt 0 9pt}\n.checksheet h2 {font-size:12pt;margin:12pt 0 4pt}\n.checksheet table {width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 7pt}\n.checksheet th,.checksheet td {padding:4pt;text-align:start;vertical-align:top;border-bottom:1px solid #cdd9da;overflow-wrap:anywhere}\n.checksheet th {background:#eef4f2}\n.checksheet tr {break-inside:avoid}\n.checksheet thead {display:table-header-group}\n.checksheet p {margin:3pt 0 7pt}\n</style>\n\n<section class=\"checksheet\"><h1>{{ _(\"Checklist Audit Evidence\") }}</h1>\n<table><tbody>\n<tr><th>{{ _(\"Document No\") }}</th><td><bdi>{{ doc.name | e }}</bdi></td><th>{{ _(\"Posting Date\") }}</th><td>{{ doc.get_formatted(\"posting_date\") }}</td></tr>\n<tr><th>{{ _(\"Template\") }}</th><td>{{ doc.template | e }}</td><th>{{ _(\"Status\") }}</th><td>{{ _(doc.status or \"\") }}</td></tr>\n<tr><th>{{ _(\"Department\") }}</th><td>{{ (doc.department or \"—\") | e }}</td><th>{{ _(\"Location\") }}</th><td>{{ (doc.plant_floor or doc.warehouse or doc.asset or \"—\") | e }}</td></tr>\n<tr><th>{{ _(\"Answer By\") }}</th><td><bdi>{{ (doc.answer_by or \"—\") | e }}</bdi></td><th>{{ _(\"Completed At\") }}</th><td>{{ doc.get_formatted(\"completed_at\") or \"—\" }}</td></tr>\n</tbody></table>\n\n{% if doc.company %}<p>{{ _(\"Company\") }}: {{ doc.company | e }}</p>{% endif %}\n<table><thead><tr><th style=\"width:8%\">#</th><th style=\"width:38%\">{{ _(\"Question\") }}</th><th>{{ _(\"Answer\") }}</th><th>{{ _(\"Issue\") }}</th></tr></thead><tbody>\n{% for row in doc.answer or [] %}\n<tr><td>{{ row.idx }}</td><td>{{ (row.question or \"—\") | e }}{% if row.standard_reference %}<br>{{ row.standard_reference | e }}{% endif %}</td><td>{{ (row.answer or \"—\") | e }}</td><td>{{ (row.issue_note or row.user_note or \"—\") | e }}</td></tr>\n{% endfor %}\n</tbody></table>\n{% set quality = get_checklist_audit_reviews(doc.name) %}\n{% if quality.enabled %}\n<h2>{{ _(\"Quality Review\") }}</h2>\n{% if not quality.available %}<p>{{ _(\"Quality review details are available to authorized users.\") }}</p>\n{% elif not quality.reviews %}<p>{{ _(\"No quality review has been recorded.\") }}</p>\n{% else %}\n<table><thead><tr><th>{{ _(\"Question\") }}</th><th>{{ _(\"Result\") }}</th><th>{{ _(\"Reviewer\") }}</th><th>{{ _(\"Notes\") }}</th><th>{{ _(\"Non Conformance\") }}</th></tr></thead><tbody>\n{% for review in quality.reviews %}\n<tr><td>{{ (review.question_text or _(\"Overall checklist\")) | e }}</td><td>{{ _(review.result) }}</td><td><bdi>{{ review.owner | e }}</bdi><br>{{ review.reviewed_at | e }}</td><td>{{ (review.notes or \"—\") | e }}</td><td><bdi>{{ (review.non_conformance or \"—\") | e }}</bdi>{% if review.ticket_status %}<br>{{ _(review.ticket_status) }}{% endif %}</td></tr>\n{% endfor %}\n</tbody></table>\n{% endif %}{% endif %}\n\n</section>"
+}
