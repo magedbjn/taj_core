@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "name": "Checklist Shift Summary",
+ "module": "Checklist",
+ "doc_type": "Checklist Answer",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_for": "DocType",
+ "print_format_type": "Jinja",
+ "pdf_generator": "chrome",
+ "disabled": 0,
+ "font_size": 10,
+ "margin_top": 13,
+ "margin_bottom": 13,
+ "margin_left": 13,
+ "margin_right": 13,
+ "html": "\n<style>\n.checksheet {font-size:10pt;color:#18282b;line-height:1.45}\n.checksheet h1 {font-size:18pt;border-bottom:2px solid #08665d;padding-bottom:5pt;margin:4pt 0 9pt}\n.checksheet h2 {font-size:12pt;margin:12pt 0 4pt}\n.checksheet table {width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 7pt}\n.checksheet th,.checksheet td {padding:4pt;text-align:start;vertical-align:top;border-bottom:1px solid #cdd9da;overflow-wrap:anywhere}\n.checksheet th {background:#eef4f2}\n.checksheet tr {break-inside:avoid}\n.checksheet thead {display:table-header-group}\n.checksheet p {margin:3pt 0 7pt}\n</style>\n\n<section class=\"checksheet\"><h1>{{ _(\"Checklist Shift Summary\") }}</h1>\n<table><tbody>\n<tr><th>{{ _(\"Document No\") }}</th><td><bdi>{{ doc.name | e }}</bdi></td><th>{{ _(\"Posting Date\") }}</th><td>{{ doc.get_formatted(\"posting_date\") }}</td></tr>\n<tr><th>{{ _(\"Template\") }}</th><td>{{ doc.template | e }}</td><th>{{ _(\"Status\") }}</th><td>{{ _(doc.status or \"\") }}</td></tr>\n<tr><th>{{ _(\"Department\") }}</th><td>{{ (doc.department or \"—\") | e }}</td><th>{{ _(\"Location\") }}</th><td>{{ (doc.plant_floor or doc.warehouse or doc.asset or \"—\") | e }}</td></tr>\n<tr><th>{{ _(\"Answer By\") }}</th><td><bdi>{{ (doc.answer_by or \"—\") | e }}</bdi></td><th>{{ _(\"Completed At\") }}</th><td>{{ doc.get_formatted(\"completed_at\") or \"—\" }}</td></tr>\n</tbody></table>\n\n{% set count = namespace(present=0, qualified=0, absent=0, replacements=0) %}\n{% for person in doc.workers or [] %}\n  {% if person.presence_status == 'Present' %}\n    {% set count.present = count.present + 1 %}\n    {% if person.inspection_status == 'Pass' %}{% set count.qualified = count.qualified + 1 %}{% endif %}\n    {% if person.is_replacement %}{% set count.replacements = count.replacements + 1 %}{% endif %}\n  {% elif person.presence_status == 'Absent' %}\n    {% set count.absent = count.absent + 1 %}\n  {% endif %}\n{% endfor %}\n{% set required = doc.required_worker_count | int %}\n\n<table><tbody><tr><th>{{ _(\"Result Status\") }}</th><td>{{ _(doc.result_status or \"—\") }}</td></tr>\n{% if doc.enable_worker_check %}\n<tr><th>{{ _(\"Qualified Workers\") }}</th><td>{{ count.qualified }}</td></tr>\n<tr><th>{{ _(\"Qualified Worker Shortage\") }}</th><td>{{ [required - count.qualified, 0] | max }}</td></tr>\n{% endif %}</tbody></table>\n\n</section>"
+}

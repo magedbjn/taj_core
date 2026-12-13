@@ -20,6 +20,8 @@ add_to_apps_screen = [
 
 required_apps = ["erpnext", "hrms"]
 
+fixtures = [{"dt": "Role", "filters": [["name", "=", "Checklist Department Reassign"]]}]
+
 app_include_js = [
     "/assets/taj_core/js/item_uom.js",
 ]
@@ -216,6 +218,7 @@ jinja = {
     "methods": [
         "taj_core.qc.nutrition_label_service.get_public_print_context",
         "frappe.utils.print_format_generator.get_qr_code",
+        "taj_core.checklist.print_context.get_checklist_audit_reviews",
     ]
 }
 # END TAJ_NUTRITION_AUTO_V2

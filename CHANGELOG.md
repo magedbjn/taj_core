@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- Department managers can reassign open checklists to eligible users in their own department without requiring global Checklist administration.
+- Add separate printable Checklist views for shift use, audit evidence and contractor staffing readiness.
 - Optional post-completion Quality review on Checklist Answer, with reviewer, timestamp and an optional question or photo.
 - Quality-only questions can be reserved for the reviewer, and issue observations can open a linked Non Conformance.
 - Pick List Receiving: QR scanning, multi-list receiving, item-level confirmation, and controlled Stock Entry transfers for manufacturing Pick Lists.
@@ -16,6 +18,10 @@
 - Nutrition Facts Ar (10x7): use a shared SFDA/GSO 2233:2021 daily-value reference for the printed, rounded quantities: total fat 70 g, saturated fat 20 g, sodium 2400 mg, carbohydrates 260 g, cholesterol 300 mg, fiber 28 g, protein 50 g, and added sugars 50 g; leave the percentage for total sugars blank.
 
 ### Fixed
+- Load Checklist User cards with read-only requests and save pending answers before switching between inspections.
+- Checklist task cards show the task, its location and status. Open a card to see the questions and other details.
+- Worker checks distinguish attendance from inspection passes and report a shortage when too few present workers have passed.
+- Checklist schedules can restrict execution to a designated user group. Shared task access and reassignment respect group membership, and concurrent updates are serialized on the inspection record. Reassigning or releasing a started inspection preserves its answers without claiming the record for the person changing the assignment.
 - Checklist templates can be saved without an assignee when assignment is managed by Checklist Schedule.
 - Checklist answers that are blank or not applicable no longer log a pass observation against open actions.
 - Checklist User cards show the question count stored on each inspection.

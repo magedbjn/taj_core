@@ -486,10 +486,9 @@ def question_configuration_errors(
 def summarize_workers(rows, required_count=0):
     """Return lightweight staffing counts for a checklist worker roster.
 
-    Only workers marked Present count toward the staffing requirement. A
-    replacement counts as a replacement only when that worker is actually
-    present. A zero/blank required count means the requirement is informational
-    only and is therefore not enforced.
+    Track attendance and inspection readiness separately. Only a present
+    worker with an explicit Pass is ready. A blank or zero requirement
+    keeps both counts informational.
     """
     try:
         required = max(int(required_count or 0), 0)
@@ -499,28 +498,37 @@ def summarize_workers(rows, required_count=0):
     present = 0
     absent = 0
     replacements = 0
+    qualified = 0
 
     for row in rows or []:
         if isinstance(row, dict):
             status = str(row.get("presence_status") or "").strip()
+            inspection = str(row.get("inspection_status") or "").strip()
             is_replacement = bool(row.get("is_replacement"))
         else:
             status = str(getattr(row, "presence_status", "") or "").strip()
+            inspection = str(getattr(row, "inspection_status", "") or "").strip()
             is_replacement = bool(getattr(row, "is_replacement", 0))
 
         if status == "Present":
             present += 1
+            if inspection == "Pass":
+                qualified += 1
             if is_replacement:
                 replacements += 1
         elif status == "Absent":
             absent += 1
 
     shortage = max(required - present, 0) if required else 0
+    qualified_shortage = max(required - qualified, 0) if required else 0
     status = "Not Set" if not required else ("Met" if shortage == 0 else "Short")
 
     return {
         "required": required,
         "present": present,
+        "qualified": qualified,
+        "qualified_shortage": qualified_shortage,
+        "readiness_status": "Not Set" if not required else ("Short" if qualified_shortage else "Met"),
         "absent": absent,
         "replacements": replacements,
         "shortage": shortage,

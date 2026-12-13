@@ -1,0 +1,9 @@
+[
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "name": "Checklist Department Reassign",
+  "role_name": "Checklist Department Reassign"
+ }
+]

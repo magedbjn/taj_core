@@ -149,7 +149,7 @@
     cursor: pointer;
     background: var(--bg-color, #fff);
     transition: 0.15s ease;
-    min-height: 164px;
+    min-height: 84px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -160,6 +160,11 @@
     border-color: var(--primary, #007bff);
     transform: translateY(-1px);
     box-shadow: 0 8px 18px rgba(16, 24, 40, 0.06);
+}
+
+.checklist-list-item:focus-visible {
+    outline: 2px solid var(--primary, #007bff);
+    outline-offset: 2px;
 }
 
 .checklist-list-item.is-active {

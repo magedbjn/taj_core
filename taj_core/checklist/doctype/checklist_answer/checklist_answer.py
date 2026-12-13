@@ -322,7 +322,12 @@ class ChecklistAnswer(Document):
         has_any_answer = any(not is_blank(row.answer) for row in self.answer)
         has_worker_activity = bool(cint(getattr(self, "enable_worker_check", 0)) and getattr(self, "workers", None))
         has_any_activity = has_any_answer or has_worker_activity
-        if hasattr(self, "taken_by") and not self.taken_by and has_any_activity:
+        if (
+            hasattr(self, "taken_by")
+            and not self.taken_by
+            and has_any_activity
+            and not self.flags.get("skip_automatic_claim")
+        ):
             self.taken_by = frappe.session.user
         self.status = "In Progress" if has_any_activity else "Draft"
 
@@ -987,7 +992,10 @@ def evaluate_checklist_result(doc):
                 row.evidence_photo = ""
 
     if cint(getattr(doc, "enable_worker_check", 0)):
-        if cint(getattr(doc, "worker_shortage_count", 0)) > 0:
+        roster = summarize_workers(
+            getattr(doc, "workers", None) or [], getattr(doc, "required_worker_count", 0)
+        )
+        if roster["qualified_shortage"] > 0:
             has_any_issue = True
         if any(cstr(getattr(row, "inspection_status", "") or "").strip() == "Fail" for row in (getattr(doc, "workers", None) or [])):
             has_any_issue = True

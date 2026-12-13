@@ -7,7 +7,7 @@
  "field_order": [
   "schedule_name", "template", "is_active", "column_break_identity", "company", "department",
   "scope_section", "plant_floor", "warehouse", "asset",
-  "assignment_section", "assignment_type", "assigned_user",
+  "assignment_section", "assignment_type", "assigned_user", "execution_user_group",
   "schedule_section", "schedule_type", "interval", "day_of_week", "column_break_schedule",
   "week_1", "week_2", "week_3", "week_4", "week_5", "day_of_month", "month_of_year",
   "start_date", "next_due_date",
@@ -31,6 +31,7 @@
   {"fieldname":"assignment_section","fieldtype":"Section Break","label":"Assignment"},
   {"default":"Any User in Department","fieldname":"assignment_type","fieldtype":"Select","label":"Assignment Type","options":"Specific User\nAny User in Department","reqd":1},
   {"depends_on":"eval:doc.assignment_type=='Specific User'","mandatory_depends_on":"eval:doc.assignment_type=='Specific User'","fieldname":"assigned_user","fieldtype":"Link","label":"Assigned User","options":"User"},
+  {"fieldname":"execution_user_group","fieldtype":"Link","label":"Execution User Group","options":"User Group","description":"When selected, only active members of this group can execute this schedule."},
 
   {"fieldname":"schedule_section","fieldtype":"Section Break","label":"Schedule"},
   {"default":"Manual","fieldname":"schedule_type","fieldtype":"Select","label":"Schedule Type","options":"Manual\nDaily\nWeekly\nMonthly\nWeeks of Month\nQuarterly\nYearly","reqd":1,"in_list_view":1},

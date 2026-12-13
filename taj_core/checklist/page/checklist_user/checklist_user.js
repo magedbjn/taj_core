@@ -36,6 +36,7 @@ class ChecklistUserPage {
         this.pending_changes = {};
         this.save_timer = null;
         this.is_saving = false;
+        this.is_loading_doc = false;
         this.is_submitting = false;
         this.last_save_promise = Promise.resolve();
         this.is_hydrating_controls = false;
@@ -66,28 +67,8 @@ class ChecklistUserPage {
         return frappe.utils.escape_html(value == null ? "" : String(value));
     }
 
-    card_icon_svg(name) {
-        const icons = {
-            checklist: '<rect x="5" y="4" width="14" height="16" rx="2"></rect><path d="M9 9h6M9 13h6M9 17h4"></path>',
-            questions: '<circle cx="12" cy="12" r="8"></circle><path d="M9.8 9.5a2.4 2.4 0 0 1 4.6 1c0 1.8-2.4 2-2.4 3.6M12 17h.01"></path>',
-            department: '<path d="M4 20h16M6 20V8h12v12M9 11h2M13 11h2M9 15h2M13 15h2M9 8V5h6v3"></path>',
-            user: '<circle cx="12" cy="8" r="3"></circle><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"></path>',
-            result: '<path d="M5 12l4 4L19 6"></path>',
-            plant_floor: '<path d="M3 20h18M5 20V10l5 3V9l5 3V6l4 3v11"></path>',
-            warehouse: '<path d="M3 10l9-6 9 6v10H3zM7 20v-6h10v6"></path>',
-            calendar: '<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>'
-        };
-        const body = icons[name] || icons.checklist;
-        return `<svg class="checklist-inline-icon" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
-    }
-
-    card_meta_item(iconName, label, value) {
-        return `
-            <div class="checklist-list-meta-item">
-                <span class="checklist-meta-icon">${this.card_icon_svg(iconName)}</span>
-                <span class="checklist-meta-text"><strong>${this.escape(label)}:</strong> ${this.escape(value || "-")}</span>
-            </div>
-        `;
+    card_icon_svg() {
+        return '<svg class="checklist-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"></rect><path d="M9 9h6M9 13h6M9 17h4"></path></svg>';
     }
 
     render_layout() {
@@ -296,6 +277,7 @@ class ChecklistUserPage {
 
             const r = await frappe.call({
                 method: "taj_core.checklist.api.get_user_dashboard_data",
+                type: "GET",
                 args: { search_date }
             });
 
@@ -364,23 +346,6 @@ class ChecklistUserPage {
         this.render_list(this.$cardsList, docs, this.get_empty_text(viewName));
     }
 
-    get_doc_question_count(doc) {
-        if (!doc) return 0;
-
-        if (Array.isArray(doc.questions)) return doc.questions.length;
-        if (doc.questions_count != null) return doc.questions_count;
-        if (doc.question_count != null) return doc.question_count;
-        if (doc.total_questions != null) return doc.total_questions;
-        if (doc.total_question != null) return doc.total_question;
-        if (doc.questions_total != null) return doc.questions_total;
-
-        if (this.doc && this.doc.name === doc.name && Array.isArray(this.doc.questions)) {
-            return this.doc.questions.length;
-        }
-
-        return 0;
-    }
-
     get_status_slug(status) {
         const value = String(status || "").trim().toLowerCase();
 
@@ -403,16 +368,9 @@ class ChecklistUserPage {
 
         docs.forEach(doc => {
             const activeClass = this.selectedDocname === doc.name ? "is-active" : "";
-            const questionCount = this.get_doc_question_count(doc);
             const statusText = doc.status || __("Open");
             const statusSlug = this.get_status_slug(statusText);
-
-            const questionBadge = `
-                <span class="question-count-badge">
-                    ${this.card_icon_svg("questions")}
-                    <span>${__("Questions")}: ${this.escape(questionCount)}</span>
-                </span>
-            `;
+            const scope = doc.plant_floor || doc.warehouse || doc.asset || doc.department;
 
             const statusBadge = `
                 <span class="status-pill status-${statusSlug}">
@@ -426,52 +384,56 @@ class ChecklistUserPage {
                 : "";
 
             const $item = $(`
-                <div class="checklist-list-item status-card-${statusSlug} ${activeClass}">
+                <div class="checklist-list-item status-card-${statusSlug} ${activeClass}" role="button" tabindex="0">
                     <div class="checklist-list-top">
                         <div class="checklist-list-head">
                             <div class="checklist-list-template-row">
-                                <span class="checklist-card-title-icon">${this.card_icon_svg("checklist")}</span>
+                                <span class="checklist-card-title-icon">${this.card_icon_svg()}</span>
                                 <div class="checklist-list-template">${this.escape(doc.template || "-")}</div>
                             </div>
-                            <div class="checklist-list-docname">${this.escape(doc.name || "-")}</div>
+                            ${scope ? `<div class="checklist-list-docname">${this.escape(scope)}</div>` : ""}
                         </div>
 
                         <div class="checklist-list-side">
-                            ${questionBadge}
                             ${statusBadge}
                             ${previousOpenBadge}
                         </div>
                     </div>
 
-                    <div class="checklist-list-meta">
-                        ${this.card_meta_item("department", __("Department"), doc.department || "-")}
-                        ${doc.plant_floor ? this.card_meta_item("plant_floor", __("Plant Floor"), doc.plant_floor) : ""}
-                        ${doc.warehouse ? this.card_meta_item("warehouse", __("Warehouse"), doc.warehouse) : ""}
-                        ${this.card_meta_item("user", __("Assigned User"), doc.assigned_user || "-")}
-                        ${this.card_meta_item("result", __("Result"), doc.result_status || "Normal")}
-                        ${doc.is_previous_cycle_open ? this.card_meta_item("calendar", __("Open From"), doc.open_from_date || doc.posting_date || "-") : ""}
-                    </div>
                 </div>
             `);
 
             $item.on("click", () => this.load_doc(doc.name));
+            $item.on("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    this.load_doc(doc.name);
+                }
+            });
             $target.append($item);
         });
     }
 
     async load_doc(docname) {
+        if (this.is_loading_doc || this.is_submitting) return;
+        this.is_loading_doc = true;
         try {
             if (this.save_timer) {
                 clearTimeout(this.save_timer);
                 this.save_timer = null;
             }
-            this.pending_changes = {};
+            await this.last_save_promise;
+            if (Object.keys(this.pending_changes).length) {
+                await this.flush_pending_saves();
+                if (this.last_save_failed) return;
+            }
             this.last_save_failed = false;
             this.last_save_error_key = "";
             this.set_save_state("");
 
             const r = await frappe.call({
                 method: "taj_core.checklist.api.get_checklist_answer",
+                type: "GET",
                 args: { docname }
             });
 
@@ -488,6 +450,8 @@ class ChecklistUserPage {
                 message: __("Failed to load checklist document.")
             });
             console.error(e);
+        } finally {
+            this.is_loading_doc = false;
         }
     }
 
@@ -1115,7 +1079,7 @@ class ChecklistUserPage {
 
         const workers = this.doc.workers || [];
         const summary = this.doc.worker_summary || {};
-        const statusClass = summary.status === "Short" ? "is-short" : (summary.status === "Met" ? "is-met" : "");
+        const statusClass = summary.readiness_status === "Short" ? "is-short" : (summary.readiness_status === "Met" ? "is-met" : "");
         const $section = $(`
             <section class="worker-roster-section">
                 <div class="worker-roster-header">
@@ -1144,10 +1108,10 @@ class ChecklistUserPage {
                 <div class="worker-summary-grid ${statusClass}">
                     <div><span>${__("Required")}</span><strong>${this.escape(summary.required ?? this.doc.required_worker_count ?? 0)}</strong></div>
                     <div><span>${__("Present")}</span><strong>${this.escape(summary.present ?? 0)}</strong></div>
+                    <div><span>${__("Qualified Workers")}</span><strong>${this.escape(summary.qualified ?? 0)}</strong></div>
                     <div><span>${__("Absent")}</span><strong>${this.escape(summary.absent ?? 0)}</strong></div>
                     <div><span>${__("Replacements")}</span><strong>${this.escape(summary.replacements ?? 0)}</strong></div>
-                    <div><span>${__("Shortage")}</span><strong>${this.escape(summary.shortage ?? 0)}</strong></div>
-                    <div><span>${__("Status")}</span><strong>${this.escape(summary.status || "Not Set")}</strong></div>
+                    <div><span>${__("Qualified Worker Shortage")}</span><strong>${this.escape(summary.qualified_shortage ?? 0)}</strong></div>
                 </div>
                 <div class="worker-roster-list"></div>
             </section>
@@ -1176,7 +1140,7 @@ class ChecklistUserPage {
         $section.find(".btn-add-external-worker").on("click", () => this.open_add_external_worker_dialog());
         $section.find(".btn-all-workers-ok").on("click", async () => {
             (this.doc.workers || []).forEach(worker => {
-                if ((worker.presence_status || "Present") === "Present") worker.inspection_status = "Pass";
+                if (worker.presence_status === "Present" && !worker.inspection_status) worker.inspection_status = "Pass";
             });
             await this.save_worker_roster();
         });
@@ -1377,10 +1341,39 @@ class ChecklistUserPage {
         dialog.show();
     }
 
+    open_reassign_dialog() {
+        const docname = this.doc.name;
+        frappe.prompt([{
+            label: __("User"),
+            fieldname: "new_user",
+            fieldtype: "Link",
+            options: "User",
+            reqd: 1,
+            get_query: () => ({
+                query: "taj_core.checklist.api.get_reassign_users",
+                filters: { checklist_answer: docname }
+            }),
+        }], async ({ new_user }) => {
+            await frappe.call({
+                method: "taj_core.checklist.api.reassign_checklist_answer",
+                args: { docname, new_user },
+                freeze: true,
+            });
+            frappe.show_alert({ message: __("Checklist reassigned."), indicator: "green" });
+            await this.load_dashboard();
+            if (this.selectedDocname === docname) await this.load_doc(docname);
+        }, __("Reassign User"), __("Apply"));
+    }
+
     render_actions() {
         this.$actions.empty();
+        if (this.doc?.can_reassign_in_department) {
+            $("<button>", { type: "button", class: "btn btn-default", text: __("Reassign User") })
+                .on("click", () => this.open_reassign_dialog())
+                .appendTo(this.$actions);
+        }
         if (Number(this.doc?.is_time_locked || 0) === 1) {
-            this.$actions.html(`
+            this.$actions.append(`
                 <div class="alert alert-warning mb-0">
                     <strong>${__("Scheduled start")}:</strong>
                     ${this.escape(this.doc.scheduled_start_at || "-")}
@@ -1401,7 +1394,7 @@ class ChecklistUserPage {
             && this.can_quick_pass_row(row)
         );
 
-        this.$actions.html(`
+        this.$actions.append(`
             <div class="submit-area checklist-action-row">
                 ${hasQuickPassRows ? `<button class="btn btn-default btn-quick-pass" type="button">✓ ${__("All OK")}</button>` : ""}
                 <button class="btn btn-primary btn-submit-doc" type="button">${__("Submit")}</button>
@@ -1493,8 +1486,8 @@ class ChecklistUserPage {
             payload.forEach(item => {
                 const { row_name, ...patch } = item;
                 this.pending_changes[row_name] = {
-                    ...(this.pending_changes[row_name] || {}),
-                    ...patch
+                    ...patch,
+                    ...(this.pending_changes[row_name] || {})
                 };
             });
             this.last_save_failed = true;
