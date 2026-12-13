@@ -39,9 +39,17 @@ def isolated_definition(filename, name, env, *, member=None):
     node = copy.deepcopy(node)
     if member:
         node.body = [next(n for n in node.body if isinstance(n, ast.FunctionDef) and n.name == member)]
+    source_imports = [
+        entry for entry in source.body
+        if isinstance(entry, ast.Import) and all(alias.name == "inspect" for alias in entry.names)
+    ]
     tree = ast.fix_missing_locations(
         ast.Module(
-            body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0), node],
+            body=[
+                ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0),
+                *source_imports,
+                node,
+            ],
             type_ignores=[],
         )
     )
@@ -179,7 +187,17 @@ class TestProductionPlanV16(unittest.TestCase):
         self.messages = []
         self.row_counter = 0
 
-        def build(_, bin_details, bom_no, bom_data, planned_qty, company, **kwargs):
+        def build(
+            bin_details,
+            bom_no,
+            bom_data,
+            to_produce_qty,
+            company,
+            warehouse=None,
+            indent=0,
+            skip_available_sub_assembly_item=False,
+            consider_process_loss=False,
+        ):
             self.built.append(bom_no)
             if bom_no != "BOM-EMPTY":
                 bom_data.append(Row(production_item=f"SUB-{bom_no}", bom_no=bom_no,
