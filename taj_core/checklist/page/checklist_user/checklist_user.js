@@ -1583,9 +1583,9 @@ class ChecklistUserPage {
                 indicator: "green"
             });
 
-            this.set_save_state("");
+            this.doc = r.message.doc;
+            this.render_doc();
             await this.load_dashboard();
-            await this.load_doc(r.message.name);
         } catch (e) {
             frappe.msgprint({
                 title: __("Error"),
