@@ -70,7 +70,39 @@ async function testCardRequestsAndPendingAnswers() {
   assert.equal(page.is_loading_doc, false);
 }
 
-testCardRequestsAndPendingAnswers().catch(error => {
+async function testSubmitRendersCompletedAnswer() {
+  const Page = vm.runInContext('ChecklistUserPage', context);
+  const completed = { name: 'CK-approved', status: 'Completed', is_editable: false };
+  const requests = [];
+  const rendered = [];
+  const editable = [];
+  context.__ = text => text;
+  context.frappe.show_alert = () => {};
+  context.frappe.call = async ({ method }) => {
+    requests.push(method);
+    return { message: { name: completed.name, doc: completed } };
+  };
+  const page = Object.assign(Object.create(Page.prototype), {
+    doc: { name: completed.name, status: 'In Progress', is_editable: true },
+    last_save_promise: Promise.resolve(),
+    validate_before_submit: () => [],
+    flush_pending_saves: async () => {},
+    load_dashboard: async () => {},
+    set_save_state() {},
+    render_doc() { rendered.push(this.doc.status); },
+    render_actions() { editable.push(this.doc.is_editable); },
+  });
+
+  await page.submit_doc();
+
+  assert.deepStrictEqual(requests, ['taj_core.checklist.api.submit_checklist_answer']);
+  assert.strictEqual(page.doc, completed);
+  assert.deepStrictEqual(rendered, ['Completed']);
+  assert.deepStrictEqual(editable, [true, false]);
+  assert.strictEqual(page.is_submitting, false);
+}
+
+testCardRequestsAndPendingAnswers().then(testSubmitRendersCompletedAnswer).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
