@@ -36,6 +36,7 @@ class ChecklistUserPage {
         this.pending_changes = {};
         this.save_timer = null;
         this.is_saving = false;
+        this.is_loading_doc = false;
         this.is_submitting = false;
         this.last_save_promise = Promise.resolve();
         this.is_hydrating_controls = false;
@@ -276,6 +277,7 @@ class ChecklistUserPage {
 
             const r = await frappe.call({
                 method: "taj_core.checklist.api.get_user_dashboard_data",
+                type: "GET",
                 args: { search_date }
             });
 
@@ -413,18 +415,25 @@ class ChecklistUserPage {
     }
 
     async load_doc(docname) {
+        if (this.is_loading_doc || this.is_submitting) return;
+        this.is_loading_doc = true;
         try {
             if (this.save_timer) {
                 clearTimeout(this.save_timer);
                 this.save_timer = null;
             }
-            this.pending_changes = {};
+            await this.last_save_promise;
+            if (Object.keys(this.pending_changes).length) {
+                await this.flush_pending_saves();
+                if (this.last_save_failed) return;
+            }
             this.last_save_failed = false;
             this.last_save_error_key = "";
             this.set_save_state("");
 
             const r = await frappe.call({
                 method: "taj_core.checklist.api.get_checklist_answer",
+                type: "GET",
                 args: { docname }
             });
 
@@ -441,6 +450,8 @@ class ChecklistUserPage {
                 message: __("Failed to load checklist document.")
             });
             console.error(e);
+        } finally {
+            this.is_loading_doc = false;
         }
     }
 
@@ -1475,8 +1486,8 @@ class ChecklistUserPage {
             payload.forEach(item => {
                 const { row_name, ...patch } = item;
                 this.pending_changes[row_name] = {
-                    ...(this.pending_changes[row_name] || {}),
-                    ...patch
+                    ...patch,
+                    ...(this.pending_changes[row_name] || {})
                 };
             });
             this.last_save_failed = true;
