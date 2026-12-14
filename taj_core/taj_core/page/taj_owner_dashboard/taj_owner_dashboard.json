@@ -1,0 +1,11 @@
+{
+ "doctype": "Page",
+ "name": "taj-owner-dashboard",
+ "page_name": "taj-owner-dashboard",
+ "title": "Owner Dashboard",
+ "module": "Taj Core",
+ "modified": "2026-12-14 09:00:00.000000",
+ "standard": "Yes",
+ "system_page": 0,
+ "roles": [{"role": "Taj Owner Dashboard"}]
+}

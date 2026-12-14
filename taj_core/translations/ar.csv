@@ -802,3 +802,40 @@ Qualified staffing is based on present workers who passed inspection.,يُحسب
 Reassign User,إعادة إسناد الفحص
 Checklist reassigned.,تمت إعادة إسناد الفحص.
 You can only reassign open checklists in your department.,يمكنك إعادة إسناد الفحوص المفتوحة في قسمك فقط.
+
+Owner Dashboard,ملخص المصنع
+Open now,الأعمال الحالية
+During the period,خلال الفترة
+Open customer orders,طلبات العملاء المفتوحة
+All dates,جميع الفترات
+Still to deliver,الأصناف المتبقية للتسليم
+Orders without delivery tracking excluded from quantities: {0},طلبات دون تتبع تسليم مستبعدة من الكميات: {0}
+Pouches still planned,الأكياس المتبقية في الخطط
+Active plans: {0},الخطط الجارية: {0}
+Overdue: {0},المتأخرة: {0}
+Active pouch plans,خطط إنتاج الأكياس الجارية
+Orders received,طلبات العملاء الجديدة
+Sales orders only,أوامر البيع فقط
+Ordered items,الأصناف المطلوبة
+Pouches produced,الأكياس المنتجة فعليًا
+Finished items: {0},عدد الأصناف النهائية: {0}
+Finished output,إنتاج الأصناف النهائية
+Excluded items to review: {0},أصناف مستبعدة تحتاج إلى مراجعة: {0}
+Unable to load the dashboard. Check access and try again.,تعذر عرض اللوحة. تحقق من صلاحيات القراءة وحاول مجددًا.
+Choose dates and press Refresh.,اختر تاريخ البداية والنهاية ثم اضغط تحديث.
+Choose a valid period ending by today (up to 731 days).,اختر فترة صحيحة حتى اليوم بحد أقصى ٧٣١ يومًا.
+Cannot verify all items. Check item access and missing codes.,تعذّر التحقق من الأصناف. راجع رموزها وصلاحية قراءتها.
+Read permission required for {0},تحتاج إلى صلاحية قراءة {0}
+This Month,الشهر الحالي
+Last 3 Months,آخر ٣ أشهر
+Last 6 Months,آخر ٦ أشهر
+This Year,السنة الحالية
+Custom Range,فترة مخصصة
+Schedule incomplete,المدة غير محددة
+{0} days past schedule,تجاوز الموعد بمقدار {0} يوم
+{0} days,{0} يوم
+Surplus,زيادة
+Pouch,كيس
+Bag,حقيبة
+Piece,قطعة
+Carton,كرتون

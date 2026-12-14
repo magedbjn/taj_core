@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Owner Dashboard shows open orders, outstanding pouch plans, new orders and posted finished output with in-page details and Arabic labels.
 - Department managers can reassign open checklists to eligible users in their own department without requiring global Checklist administration.
 - Add separate printable Checklist views for shift use, audit evidence and contractor staffing readiness.
 - Optional post-completion Quality review on Checklist Answer, with reviewer, timestamp and an optional question or photo.
