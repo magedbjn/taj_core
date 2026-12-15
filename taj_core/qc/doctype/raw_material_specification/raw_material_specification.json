@@ -95,17 +95,17 @@
   },
   {
    "fieldname": "packing",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Packing"
   },
   {
    "fieldname": "handling_storage",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Handling / Storage"
   },
   {
    "fieldname": "general",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Addtional Information"
   },
   {
@@ -436,13 +436,13 @@
    "depends_on": "eval:doc.requires_receiving_temperature",
    "fieldname": "min_temperature",
    "fieldtype": "Float",
-   "label": "Min Temperature (\u00b0C)"
+   "label": "Min Temperature (°C)"
   },
   {
    "depends_on": "eval:doc.requires_receiving_temperature",
    "fieldname": "max_temperature",
    "fieldtype": "Float",
-   "label": "Max Temperature (\u00b0C)"
+   "label": "Max Temperature (°C)"
   },
   {
    "fieldname": "nutritional_information_tab",
