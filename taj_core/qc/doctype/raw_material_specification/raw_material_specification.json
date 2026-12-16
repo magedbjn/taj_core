@@ -44,17 +44,31 @@
   "section_break_xcgc",
   "microbilogical",
   "total_plate_count",
-  "yeasts_moulds",
   "aerobi_plate_count",
+  "yeasts_moulds",
   "column_break_jllg",
   "enterobaceriaceae",
-  "coliform",
   "escherichia_coli",
   "column_break_vblq",
+  "coliform",
+  "faecal_coliforms",
+  "pathogenic_microorganisms_section",
   "salmonella",
+  "listeria_monocytogenes",
+  "campylobacter_jejuni",
+  "pathogens_column_2",
   "staphylococcus",
   "clostridium_botutinum",
   "clostridium_perfringens",
+  "pathogens_column_3",
+  "bacillus_cereus",
+  "escherichia_coli_o157",
+  "additional_microbiological_tests_section",
+  "sulphite_reducing_clostridia",
+  "additional_microbiology_column_2",
+  "lipolytic_bacteria",
+  "additional_microbiology_column_3",
+  "commercial_sterility",
   "allergic_tab",
   "section_break_3okb",
   "celery",
@@ -148,7 +162,8 @@
   },
   {
    "fieldname": "section_break_xcgc",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "General Microbial & Hygiene Indicators"
   },
   {
    "fieldname": "odor",
@@ -167,7 +182,7 @@
   {
    "fieldname": "enterobaceriaceae",
    "fieldtype": "Data",
-   "label": "Enterobaceriaceae"
+   "label": "Enterobacteriaceae"
   },
   {
    "fieldname": "yeasts_moulds",
@@ -186,7 +201,7 @@
   {
    "fieldname": "staphylococcus",
    "fieldtype": "Data",
-   "label": "Staphylococcus Anreus"
+   "label": "Staphylococcus aureus"
   },
   {
    "default": "0",
@@ -321,22 +336,22 @@
   {
    "fieldname": "aerobi_plate_count",
    "fieldtype": "Data",
-   "label": "Aerobi Plate Count"
+   "label": "Aerobic Plate Count (APC)"
   },
   {
    "fieldname": "escherichia_coli",
    "fieldtype": "Data",
-   "label": "Escherichia Coli"
+   "label": "Escherichia coli"
   },
   {
    "fieldname": "clostridium_botutinum",
    "fieldtype": "Data",
-   "label": "Clostridium Botutinum"
+   "label": "Clostridium botulinum"
   },
   {
    "fieldname": "clostridium_perfringens",
    "fieldtype": "Data",
-   "label": "Clostridium Perfringens"
+   "label": "Clostridium perfringens"
   },
   {
    "default": "0",
@@ -411,12 +426,12 @@
   {
    "fieldname": "total_plate_count",
    "fieldtype": "Data",
-   "label": "Total Plate Count"
+   "label": "Total Plate Count (TPC)"
   },
   {
    "fieldname": "coliform",
    "fieldtype": "Data",
-   "label": "Coliform"
+   "label": "Total Coliforms"
   },
   {
    "fieldname": "section_break_ferh",
@@ -529,10 +544,76 @@
    "fieldtype": "Float",
    "label": "Cholesterol (mg)",
    "precision": "2"
+  },
+  {
+   "fieldname": "faecal_coliforms",
+   "fieldtype": "Data",
+   "label": "Faecal Coliforms"
+  },
+  {
+   "fieldname": "bacillus_cereus",
+   "fieldtype": "Data",
+   "label": "Bacillus cereus"
+  },
+  {
+   "fieldname": "escherichia_coli_o157",
+   "fieldtype": "Data",
+   "label": "Escherichia coli O157"
+  },
+  {
+   "fieldname": "listeria_monocytogenes",
+   "fieldtype": "Data",
+   "label": "Listeria monocytogenes"
+  },
+  {
+   "fieldname": "campylobacter_jejuni",
+   "fieldtype": "Data",
+   "label": "Campylobacter jejuni"
+  },
+  {
+   "fieldname": "sulphite_reducing_clostridia",
+   "fieldtype": "Data",
+   "label": "Sulphite-reducing Clostridia"
+  },
+  {
+   "fieldname": "lipolytic_bacteria",
+   "fieldtype": "Data",
+   "label": "Lipolytic Bacteria"
+  },
+  {
+   "fieldname": "commercial_sterility",
+   "fieldtype": "Data",
+   "label": "Commercial Sterility"
+  },
+  {
+   "fieldname": "pathogenic_microorganisms_section",
+   "fieldtype": "Section Break",
+   "label": "Pathogenic Microorganisms"
+  },
+  {
+   "fieldname": "pathogens_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pathogens_column_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "additional_microbiological_tests_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Microbiological Tests"
+  },
+  {
+   "fieldname": "additional_microbiology_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "additional_microbiology_column_3",
+   "fieldtype": "Column Break"
   }
  ],
  "links": [],
- "modified": "2026-08-09 13:16:12.490016",
+ "modified": "2026-12-16 12:11:10.558503",
  "modified_by": "Administrator",
  "module": "QC",
  "name": "Raw Material Specification",
