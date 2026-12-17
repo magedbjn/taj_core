@@ -22,15 +22,14 @@ def _fields(doc):
     }
 
 
-def test_menu_preserves_legacy_items_and_has_dish_lines():
+def test_menu_uses_dish_lines_only():
     menu = _doctype_json(
         "catering_menu",
         "catering_menu.json",
     )
     fields = _fields(menu)
 
-    assert fields["items"]["fieldtype"] == "Table"
-    assert fields["items"]["options"] == "Catering Menu Item"
+    assert "items" not in fields
 
     assert fields["dish_lines"]["fieldtype"] == "Table"
     assert (

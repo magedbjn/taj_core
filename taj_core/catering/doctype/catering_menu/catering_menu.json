@@ -16,8 +16,6 @@
   "posting_date",
   "qty",
   "uom",
-  "section_break_drgx",
-  "items",
   "dish_lines_section",
   "dish_lines"
  ],
@@ -73,12 +71,6 @@
    "reqd": 1
   },
   {
-   "fieldname": "items",
-   "fieldtype": "Table",
-   "label": "Items",
-   "options": "Catering Menu Item"
-  },
-  {
    "default": "1",
    "fieldname": "qty",
    "fieldtype": "Int",
@@ -90,13 +82,9 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "section_break_drgx",
-   "fieldtype": "Section Break"
-  },
-  {
    "fieldname": "dish_lines_section",
    "fieldtype": "Section Break",
-   "label": "Production Dishes"
+   "label": "Menu Dishes"
   },
   {
    "fieldname": "dish_lines",
