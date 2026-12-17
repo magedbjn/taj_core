@@ -1,0 +1,45 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Location Split",
+ "module": "Catering",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "service_period",
+  "meal_type",
+  "location",
+  "percent"
+ ],
+ "fields": [
+  {
+   "fieldname": "service_period",
+   "fieldtype": "Link",
+   "label": "Service Period",
+   "options": "Catering Service Period",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "meal_type",
+   "fieldtype": "Link",
+   "label": "Meal Type",
+   "options": "Catering Meal Type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "label": "Location",
+   "options": "Catering Location",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "percent",
+   "fieldtype": "Percent",
+   "label": "Percent",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

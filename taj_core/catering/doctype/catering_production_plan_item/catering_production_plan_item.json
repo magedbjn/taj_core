@@ -9,6 +9,8 @@
   "sequence",
   "row_kind",
   "dish",
+  "location",
+  "buffet",
   "item_code",
   "item_name",
   "item_name_arabic",
@@ -62,6 +64,20 @@
    "fieldtype": "Link",
    "label": "Dish",
    "options": "Catering Dish",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "label": "Location",
+   "options": "Catering Location",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "buffet",
+   "fieldtype": "Link",
+   "label": "Buffet",
+   "options": "Catering Buffet",
    "in_list_view": 1
   },
   {

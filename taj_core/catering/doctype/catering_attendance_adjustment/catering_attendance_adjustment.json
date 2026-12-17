@@ -1,0 +1,75 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Attendance Adjustment",
+ "module": "Catering",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "service_period",
+  "meal_type",
+  "scope",
+  "client",
+  "buffet",
+  "adjustment_type",
+  "value"
+ ],
+ "fields": [
+  {
+   "fieldname": "service_period",
+   "fieldtype": "Link",
+   "label": "Service Period",
+   "options": "Catering Service Period",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "meal_type",
+   "fieldtype": "Link",
+   "label": "Meal Type",
+   "options": "Catering Meal Type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "label": "Apply To",
+   "options": "Center\nClient\nBuffet",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "Customer",
+   "depends_on": "eval:doc.scope=='Client'",
+   "mandatory_depends_on": "eval:doc.scope=='Client'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "buffet",
+   "fieldtype": "Link",
+   "label": "Buffet",
+   "options": "Catering Buffet",
+   "depends_on": "eval:doc.scope=='Buffet'",
+   "mandatory_depends_on": "eval:doc.scope=='Buffet'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "adjustment_type",
+   "fieldtype": "Select",
+   "label": "Adjustment",
+   "options": "Factor %\nFixed Persons\nClosed",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Value",
+   "depends_on": "eval:doc.adjustment_type!='Closed'",
+   "mandatory_depends_on": "eval:doc.adjustment_type!='Closed'",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

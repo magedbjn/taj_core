@@ -1,0 +1,29 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Center Client",
+ "module": "Catering",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "client",
+  "base_persons"
+ ],
+ "fields": [
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "Customer",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "base_persons",
+   "fieldtype": "Int",
+   "label": "Base Persons",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

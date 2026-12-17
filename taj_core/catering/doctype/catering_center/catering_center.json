@@ -1,47 +1,55 @@
 {
- "actions": [],
- "allow_rename": 1,
- "autoname": "naming_series:",
- "creation": "2026-04-30 11:01:19.004196",
  "doctype": "DocType",
- "engine": "InnoDB",
+ "name": "Catering Center",
+ "module": "Catering",
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "allow_rename": 1,
+ "allow_import": 1,
+ "track_changes": 1,
  "field_order": [
   "naming_series",
-  "posting_date",
   "center_name",
-  "center_color",
-  "column_break_dqjv",
   "disabled",
   "catering_menu",
+  "clients_section",
+  "clients",
+  "buffets_section",
+  "buffets",
+  "adjustments_tab",
+  "attendance_adjustments",
+  "location_splits",
+  "summary_tab",
+  "total_base_persons",
+  "total_buffet_persons",
+  "posting_date",
   "person_qty",
-  "section_break_pdst",
   "buffet",
-  "section_break_suqf",
   "buffet_exception",
-  "section_break_rwwp",
   "total_buffet_person_qty",
-  "column_break_litj",
-  "person_qty_difference"
+  "person_qty_difference",
+  "center_color"
  ],
  "fields": [
   {
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Naming Series",
-   "options": "CTG-CC-.YY.-.##"
-  },
-  {
-   "default": "0",
-   "fieldname": "disabled",
-   "fieldtype": "Check",
-   "label": "Disabled"
+   "options": "CTG-CC-.YY.-.##",
+   "reqd": 1
   },
   {
    "fieldname": "center_name",
    "fieldtype": "Data",
-   "in_list_view": 1,
    "label": "Center Name",
-   "reqd": 1
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
   },
   {
    "fieldname": "catering_menu",
@@ -50,61 +58,100 @@
    "options": "Catering Menu"
   },
   {
+   "fieldname": "clients_section",
+   "fieldtype": "Section Break",
+   "label": "Clients"
+  },
+  {
+   "fieldname": "clients",
+   "fieldtype": "Table",
+   "label": "Clients",
+   "options": "Catering Center Client"
+  },
+  {
+   "fieldname": "buffets_section",
+   "fieldtype": "Section Break",
+   "label": "Buffets"
+  },
+  {
+   "fieldname": "buffets",
+   "fieldtype": "Table",
+   "label": "Buffets",
+   "options": "Catering Center Buffet"
+  },
+  {
+   "fieldname": "adjustments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Service Adjustments"
+  },
+  {
+   "fieldname": "attendance_adjustments",
+   "fieldtype": "Table",
+   "label": "Attendance Adjustments",
+   "options": "Catering Attendance Adjustment"
+  },
+  {
+   "fieldname": "location_splits",
+   "fieldtype": "Table",
+   "label": "Location Splits",
+   "options": "Catering Location Split"
+  },
+  {
+   "fieldname": "summary_tab",
+   "fieldtype": "Tab Break",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "total_base_persons",
+   "fieldtype": "Int",
+   "label": "Base Persons",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_buffet_persons",
+   "fieldtype": "Int",
+   "label": "Buffet Persons",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Legacy Posting Date",
+   "hidden": 1
+  },
+  {
    "fieldname": "person_qty",
    "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "Person Qty",
-   "reqd": 1
+   "label": "Legacy Person Qty",
+   "hidden": 1
   },
   {
    "fieldname": "buffet",
    "fieldtype": "Table",
-   "label": "Buffet",
-   "options": "Catering Center Buffet"
-  },
-  {
-   "default": "Today",
-   "fieldname": "posting_date",
-   "fieldtype": "Date",
-   "label": "Posting Date"
-  },
-  {
-   "fieldname": "column_break_dqjv",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "section_break_pdst",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "section_break_rwwp",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "total_buffet_person_qty",
-   "fieldtype": "Int",
-   "label": "Total Buffet Person Qty",
-   "read_only": 1
-  },
-  {
-   "fieldname": "column_break_litj",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "person_qty_difference",
-   "fieldtype": "Int",
-   "label": "Person Qty Difference",
-   "read_only": 1
-  },
-  {
-   "fieldname": "section_break_suqf",
-   "fieldtype": "Section Break"
+   "label": "Legacy Buffet Rows",
+   "options": "Catering Center Buffet",
+   "hidden": 1
   },
   {
    "fieldname": "buffet_exception",
    "fieldtype": "Table",
-   "label": "Buffet Exception",
-   "options": "Catering Center Buffet Exception"
+   "label": "Legacy Exceptions",
+   "options": "Catering Center Buffet Exception",
+   "hidden": 1
+  },
+  {
+   "fieldname": "total_buffet_person_qty",
+   "fieldtype": "Int",
+   "label": "Legacy Buffet Total",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "person_qty_difference",
+   "fieldtype": "Int",
+   "label": "Legacy Difference",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "center_color",
@@ -112,33 +159,18 @@
    "label": "Center Color"
   }
  ],
- "grid_page_length": 50,
- "index_web_pages_for_search": 1,
- "links": [],
- "modified": "2026-05-07 11:43:34.855665",
- "modified_by": "m.bajandooh@tajff.sa",
- "module": "Catering",
- "name": "Catering Center",
- "naming_rule": "By \"Naming Series\" field",
- "owner": "Administrator",
  "permissions": [
   {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
    "create": 1,
    "delete": 1,
+   "print": 1,
    "email": 1,
    "export": 1,
-   "print": 1,
-   "read": 1,
    "report": 1,
-   "role": "System Manager",
-   "share": 1,
-   "write": 1
+   "share": 1
   }
- ],
- "row_format": "Dynamic",
- "rows_threshold_for_grid_search": 20,
- "search_fields": "center_name",
- "sort_field": "modified",
- "sort_order": "DESC",
- "states": []
+ ]
 }

@@ -1,27 +1,27 @@
 {
- "actions": [],
- "allow_rename": 1,
- "creation": "2026-08-27 08:30:00.000000",
  "doctype": "DocType",
- "editable_grid": 0,
- "engine": "InnoDB",
+ "name": "Catering Production Plan",
+ "module": "Catering",
+ "autoname": "naming_series:",
+ "allow_rename": 1,
+ "allow_import": 1,
+ "track_changes": 1,
  "field_order": [
   "plan_tab",
   "plan_section",
   "naming_series",
+  "center",
   "catering_menu",
   "service_period",
   "meal_type",
   "person_qty",
-  "plan_col",
-  "center",
-  "location",
   "calculation_status",
   "calculated_on",
+  "adjustments_tab",
+  "dish_adjustments",
   "results_tab",
-  "items_section",
   "items",
-  "plan_notes_tab",
+  "notes_tab",
   "notes"
  ],
  "fields": [
@@ -42,6 +42,14 @@
    "options": "CTG-PP-.YY.-.####",
    "default": "CTG-PP-.YY.-.####",
    "reqd": 1
+  },
+  {
+   "fieldname": "center",
+   "fieldtype": "Link",
+   "label": "Center",
+   "options": "Catering Center",
+   "reqd": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "catering_menu",
@@ -68,26 +76,9 @@
   {
    "fieldname": "person_qty",
    "fieldtype": "Float",
-   "label": "Person Qty",
-   "default": "1",
-   "reqd": 1,
+   "label": "Effective Persons",
+   "read_only": 1,
    "in_list_view": 1
-  },
-  {
-   "fieldname": "plan_col",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "center",
-   "fieldtype": "Link",
-   "label": "Center",
-   "options": "Catering Center"
-  },
-  {
-   "fieldname": "location",
-   "fieldtype": "Link",
-   "label": "Location",
-   "options": "Catering Location"
   },
   {
    "fieldname": "calculation_status",
@@ -104,14 +95,20 @@
    "read_only": 1
   },
   {
+   "fieldname": "adjustments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Dish Adjustments"
+  },
+  {
+   "fieldname": "dish_adjustments",
+   "fieldtype": "Table",
+   "label": "Dish Adjustments",
+   "options": "Catering Dish Adjustment"
+  },
+  {
    "fieldname": "results_tab",
    "fieldtype": "Tab Break",
    "label": "Calculated Results"
-  },
-  {
-   "fieldname": "items_section",
-   "fieldtype": "Section Break",
-   "label": "Calculated Rows"
   },
   {
    "fieldname": "items",
@@ -120,7 +117,7 @@
    "options": "Catering Production Plan Item"
   },
   {
-   "fieldname": "plan_notes_tab",
+   "fieldname": "notes_tab",
    "fieldtype": "Tab Break",
    "label": "Notes"
   },
@@ -130,30 +127,18 @@
    "label": "Notes"
   }
  ],
- "links": [],
- "modified": "2026-08-29 09:00:00.000000",
- "modified_by": "Administrator",
- "module": "Catering",
- "name": "Catering Production Plan",
- "owner": "Administrator",
  "permissions": [
   {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
    "create": 1,
    "delete": 1,
+   "print": 1,
    "email": 1,
    "export": 1,
-   "print": 1,
-   "read": 1,
    "report": 1,
-   "role": "System Manager",
-   "share": 1,
-   "write": 1
+   "share": 1
   }
- ],
- "sort_field": "modified",
- "sort_order": "DESC",
- "states": [],
- "track_changes": 1,
- "allow_import": 1,
- "autoname": "naming_series:"
+ ]
 }

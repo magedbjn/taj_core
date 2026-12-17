@@ -276,10 +276,19 @@ def _row(kind, dish, **kw):
     return d
 
 
-def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None):
+def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None, demand_factor=1.0):
     person_qty = flt(person_qty)
+    demand_factor = flt(demand_factor)
     if person_qty < 0:
         raise ValueError("Person Qty cannot be negative")
+    if demand_factor < 0:
+        raise ValueError("Demand Factor cannot be negative")
+
+    # Dish adjustments are converted to an equivalent demand factor
+    # before any production, material, packaging, run or output
+    # calculation. This keeps the complete downstream pipeline
+    # internally consistent.
+    person_qty = person_qty * demand_factor
 
     mode = PROCESS_ALIASES.get(_val(dish, "production_mode") or "", _val(dish, "production_mode") or "No Kitchen")
     flow = "Direct Item" if mode == "No Kitchen" else "Produced Dish"
@@ -1029,8 +1038,10 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     return result
 
 
-def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=None):
-    menu = frappe.get_doc("Catering Menu", menu_name); rows = []
+def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=None, dish_demand_factors=None):
+    menu = frappe.get_doc("Catering Menu", menu_name)
+    rows = []
+    dish_demand_factors = dish_demand_factors or {}
     for line in menu.get("dish_lines") or []:
         if service_period and line.service_period != service_period: continue
         if meal_type and line.meal_type != meal_type: continue
@@ -1042,8 +1053,20 @@ def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=No
                 if pitem.dish: sources.append((pitem.dish, pitem))
         for dish_name, source in sources:
             dish = frappe.get_doc("Catering Dish", dish_name)
+            demand_factor = flt(
+                dish_demand_factors.get(dish_name, 1.0)
+            )
+            if demand_factor < 0:
+                raise ValueError(
+                    f"Dish demand factor cannot be negative: {dish_name}"
+                )
+
             if dish.production_mode == "Batch Cook":
-                calc = calculate_dish_doc(dish, person_qty=person_qty)
+                calc = calculate_dish_doc(
+                    dish,
+                    person_qty=person_qty,
+                    demand_factor=demand_factor,
+                )
             else:
                 serving = {
                     "serving_qty": _val(source, "serving_qty") or _val(dish, "serving_qty"),
@@ -1051,6 +1074,11 @@ def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=No
                     "serving_for_qty": _val(source, "serving_for_qty") or _val(dish, "serving_for_qty") or 1,
                     "serving_for_uom": _val(source, "serving_for_uom") or _val(dish, "serving_for_uom") or "Person",
                 }
-                calc = calculate_dish_doc(dish, person_qty=person_qty, serving_override=serving)
+                calc = calculate_dish_doc(
+                    dish,
+                    person_qty=person_qty,
+                    serving_override=serving,
+                    demand_factor=demand_factor,
+                )
             rows.extend(calc["rows"])
     return {"person_qty": person_qty, "rows": rows}
