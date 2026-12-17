@@ -30,3 +30,4 @@ taj_core.patches.v16_0.migrate_catering_center_v7
 taj_core.patches.v16_0.cleanup_catering_legacy_v7
 taj_core.patches.v16_0.cleanup_catering_menu_legacy_v7
 taj_core.patches.v16_0.cleanup_catering_unused_dish_fields_v7
+taj_core.patches.v16_0.cleanup_catering_legacy_center_prints_v7
