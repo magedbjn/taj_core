@@ -22,12 +22,6 @@
   "summary_tab",
   "total_base_persons",
   "total_buffet_persons",
-  "posting_date",
-  "person_qty",
-  "buffet",
-  "buffet_exception",
-  "total_buffet_person_qty",
-  "person_qty_difference",
   "center_color"
  ],
  "fields": [
@@ -111,46 +105,6 @@
    "fieldname": "total_buffet_persons",
    "fieldtype": "Int",
    "label": "Buffet Persons",
-   "read_only": 1
-  },
-  {
-   "fieldname": "posting_date",
-   "fieldtype": "Date",
-   "label": "Legacy Posting Date",
-   "hidden": 1
-  },
-  {
-   "fieldname": "person_qty",
-   "fieldtype": "Int",
-   "label": "Legacy Person Qty",
-   "hidden": 1
-  },
-  {
-   "fieldname": "buffet",
-   "fieldtype": "Table",
-   "label": "Legacy Buffet Rows",
-   "options": "Catering Center Buffet",
-   "hidden": 1
-  },
-  {
-   "fieldname": "buffet_exception",
-   "fieldtype": "Table",
-   "label": "Legacy Exceptions",
-   "options": "Catering Center Buffet Exception",
-   "hidden": 1
-  },
-  {
-   "fieldname": "total_buffet_person_qty",
-   "fieldtype": "Int",
-   "label": "Legacy Buffet Total",
-   "hidden": 1,
-   "read_only": 1
-  },
-  {
-   "fieldname": "person_qty_difference",
-   "fieldtype": "Int",
-   "label": "Legacy Difference",
-   "hidden": 1,
    "read_only": 1
   },
   {

@@ -27,3 +27,4 @@ taj_core.patches.2026_09_09_remove_legacy_product_proposal_trial_cooking
 taj_core.patches.2026_09_13_cleanup_legacy_product_proposal_report_settings
 
 taj_core.patches.v16_0.migrate_catering_center_v7
+taj_core.patches.v16_0.cleanup_catering_legacy_v7

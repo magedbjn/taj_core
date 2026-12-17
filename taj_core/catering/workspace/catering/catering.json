@@ -17,7 +17,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Catering",
-   "link_count": 4,
+   "link_count": 3,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -38,16 +38,6 @@
    "label": "Catering Menu",
    "link_count": 0,
    "link_to": "Catering Menu",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Catering Capacity",
-   "link_count": 0,
-   "link_to": "Catering Capacity",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"

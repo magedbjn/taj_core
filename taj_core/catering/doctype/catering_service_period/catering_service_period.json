@@ -8,8 +8,7 @@
   "disabled",
   "period_name",
   "period_type",
-  "sort_order",
-  "location"
+  "sort_order"
  ],
  "fields": [
   {
@@ -35,13 +34,6 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Sort Order"
-  },
-  {
-   "fieldname": "location",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Location",
-   "options": "\nMina\nArafat"
   }
  ],
  "grid_page_length": 50,
