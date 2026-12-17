@@ -31,9 +31,9 @@ doctype_js = {
     "Material Request": "public/js/material_request.js",
     "Purchase Order": "public/js/purchase_order.js",
     "Item": "public/js/nutrition_facts_navigation.js",
-    "BOM": ["public/js/bom.js", "public/js/nutrition_facts_navigation.js"],
+    "BOM": ["public/js/bom.js", "public/js/nutrition_facts_navigation.js", "public/js/menu_a5.js"],
     "Production Plan": "public/js/production_plan.js",
-    "Work Order": "public/js/work_order.js",
+    "Work Order": ["public/js/work_order.js", "public/js/menu_a5.js"],
     "Job Card": ["public/js/job_card.js", "public/js/nutrition_facts_navigation.js"],
     "Leave Encashment": "public/js/leave_encashment.js",
 }
@@ -219,6 +219,7 @@ jinja = {
         "taj_core.qc.nutrition_label_service.get_public_print_context",
         "frappe.utils.print_format_generator.get_qr_code",
         "taj_core.checklist.print_context.get_checklist_audit_reviews",
+        "taj_core.taj_manufacturing.printing.menu_a5.get_menu_a5_context",
     ]
 }
 # END TAJ_NUTRITION_AUTO_V2

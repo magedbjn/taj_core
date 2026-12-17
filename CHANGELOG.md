@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Add shared Menu A5 printing for Ration Pack BOMs and Work Orders, with editable expiry suggestions from linked batch evidence and standard source-document print permissions.
 - Department managers can reassign open checklists to eligible users in their own department without requiring global Checklist administration.
 - Add separate printable Checklist views for shift use, audit evidence and contractor staffing readiness.
 - Optional post-completion Quality review on Checklist Answer, with reviewer, timestamp and an optional question or photo.
@@ -12,6 +13,7 @@
 - Arabic translations for the Pick List Receiving interface.
 
 ### Changed
+- Simplify Menu A5 printing under Taj with an optional editable expiry date and no confirmation dialog.
 - Reorganized Checklist Answer into tabs for the inspection, quality reviews, and timing and audit details.
 - Nutrition Facts Ar (10x7): display "الوزن الصافي: <weight> جم" and "القيم الغذائية لكل: <weight> جم" using the actual Item package weight; retain the per-100-g fallback.
 - Nutrition Facts Ar (10x7): round displayed calories and nutrient quantities to whole numbers using HALF_UP (0.5 rounds upward) after applying package weight.
