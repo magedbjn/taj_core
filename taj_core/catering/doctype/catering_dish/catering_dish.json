@@ -100,12 +100,7 @@
   "use_full_warehouse_issue_qty",
   "minimum_issue_fraction",
   "output_mode",
-  "output_qty",
-  "output_for_qty",
-  "output_for_uom",
-  "align_driver_to_rounded_output",
-  "default_buffet_qty",
-  "operations"
+  "output_qty"
  ],
  "fields": [
   {
@@ -740,42 +735,6 @@
    "fieldtype": "Float",
    "label": "Output Qty",
    "default": "1",
-   "hidden": 1
-  },
-  {
-   "fieldname": "output_for_qty",
-   "fieldtype": "Float",
-   "label": "Output For Qty",
-   "default": "1",
-   "hidden": 1
-  },
-  {
-   "fieldname": "output_for_uom",
-   "fieldtype": "Link",
-   "label": "Output For UOM",
-   "options": "UOM",
-   "default": "Person",
-   "hidden": 1
-  },
-  {
-   "fieldname": "align_driver_to_rounded_output",
-   "fieldtype": "Check",
-   "label": "Align Driver Material to Rounded Output",
-   "default": "1",
-   "hidden": 1
-  },
-  {
-   "default": "1",
-   "fieldname": "default_buffet_qty",
-   "fieldtype": "Int",
-   "label": "Default Buffet Qty",
-   "hidden": 1
-  },
-  {
-   "fieldname": "operations",
-   "fieldtype": "Table",
-   "label": "Operations",
-   "options": "Catering Dish Operation",
    "hidden": 1
   },
   {
