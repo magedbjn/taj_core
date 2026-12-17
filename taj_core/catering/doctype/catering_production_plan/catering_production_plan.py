@@ -130,6 +130,22 @@ class CateringProductionPlan(Document):
         )
 
     def _get_active_material_request(self):
+        linked = self.get(
+            "material_request"
+        )
+
+        if (
+            linked
+            and frappe.db.exists(
+                "Material Request",
+                {
+                    "name": linked,
+                    "docstatus": ["<", 2],
+                },
+            )
+        ):
+            return linked
+
         title = (
             self._material_request_title()
         )
@@ -637,6 +653,12 @@ class CateringProductionPlan(Document):
 
         # Keep it Draft. Purchasing reviews/submits through ERPNext.
         mr.insert()
+
+        self.db_set(
+            "material_request",
+            mr.name,
+            update_modified=False,
+        )
 
         return {
             "material_request":

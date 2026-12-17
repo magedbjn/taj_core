@@ -12,8 +12,8 @@
   {
    "fieldname": "client",
    "fieldtype": "Link",
-   "label": "Client",
-   "options": "Customer",
+   "label": "Served Client",
+   "options": "Catering Client",
    "reqd": 1,
    "in_list_view": 1
   },

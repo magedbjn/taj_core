@@ -11,6 +11,9 @@
   "disabled",
   "naming_series",
   "catering_name",
+  "menu_year",
+  "version_no",
+  "previous_menu",
   "amended_from",
   "column_break_cswo",
   "posting_date",
@@ -91,6 +94,29 @@
    "fieldtype": "Table",
    "label": "Dishes",
    "options": "Catering Menu Dish Line"
+  },
+  {
+   "fieldname": "menu_year",
+   "fieldtype": "Int",
+   "label": "Menu Year",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "version_no",
+   "fieldtype": "Int",
+   "label": "Version",
+   "default": "1",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "previous_menu",
+   "fieldtype": "Link",
+   "label": "Previous Menu",
+   "options": "Catering Menu",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,

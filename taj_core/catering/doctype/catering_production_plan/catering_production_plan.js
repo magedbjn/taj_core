@@ -6,7 +6,19 @@ frappe.ui.form.on("Catering Production Plan", {
       return frm.call("generate_plan").then(() => frm.save());
     });
 
-    if (
+    if (frm.doc.material_request) {
+      frm.add_custom_button(
+        __("Open Material Request"),
+        () => {
+          frappe.set_route(
+            "Form",
+            "Material Request",
+            frm.doc.material_request
+          );
+        },
+        __("Purchase")
+      );
+    } else if (
       ["Calculated", "Reviewed"].includes(
         frm.doc.calculation_status
       )
@@ -21,9 +33,12 @@ frappe.ui.form.on("Catering Production Plan", {
             return;
           }
 
-          return frm.call("create_material_request").then((r) => {
+          return frm.call(
+            "create_material_request"
+          ).then((r) => {
             const name =
-              r.message && r.message.material_request;
+              r.message &&
+              r.message.material_request;
 
             if (name) {
               frappe.set_route(
@@ -34,7 +49,7 @@ frappe.ui.form.on("Catering Production Plan", {
             }
           });
         },
-        __("Create")
+        __("Purchase")
       );
     }
   },

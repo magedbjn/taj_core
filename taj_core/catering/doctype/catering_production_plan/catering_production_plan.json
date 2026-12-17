@@ -17,6 +17,7 @@
   "person_qty",
   "calculation_status",
   "calculated_on",
+  "material_request",
   "adjustments_tab",
   "dish_adjustments",
   "results_tab",
@@ -125,6 +126,14 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "material_request",
+   "fieldtype": "Link",
+   "label": "Material Request",
+   "options": "Material Request",
+   "read_only": 1,
+   "in_list_view": 1
   }
  ],
  "permissions": [

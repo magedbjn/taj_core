@@ -17,10 +17,40 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Catering",
-   "link_count": 3,
+   "link_count": 6,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Client",
+   "link_count": 0,
+   "link_to": "Catering Client",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Dish",
+   "link_count": 0,
+   "link_to": "Catering Dish",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Production Plan",
+   "link_count": 0,
+   "link_to": "Catering Production Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
