@@ -1,11 +1,64 @@
 frappe.ui.form.on("Catering Production Plan", {
   refresh(frm) {
-    if (!frm.is_new()) frm.add_custom_button(__("Generate Plan"), () => frm.call("generate_plan").then(() => frm.save()));
+    if (frm.is_new()) return;
+
+    frm.add_custom_button(__("Generate Plan"), () => {
+      return frm.call("generate_plan").then(() => frm.save());
+    });
+
+    if (
+      ["Calculated", "Reviewed"].includes(
+        frm.doc.calculation_status
+      )
+    ) {
+      frm.add_custom_button(
+        __("Create Material Request"),
+        () => {
+          if (frm.is_dirty()) {
+            frappe.msgprint(
+              __("Save the Production Plan before creating a Material Request.")
+            );
+            return;
+          }
+
+          return frm.call("create_material_request").then((r) => {
+            const name =
+              r.message && r.message.material_request;
+
+            if (name) {
+              frappe.set_route(
+                "Form",
+                "Material Request",
+                name
+              );
+            }
+          });
+        },
+        __("Create")
+      );
+    }
   },
+
   center(frm) {
     if (!frm.doc.center) return;
-    frappe.db.get_value("Catering Center", frm.doc.center, "catering_menu").then(r => {
-      if (r.message && r.message.catering_menu && !frm.doc.catering_menu) frm.set_value("catering_menu", r.message.catering_menu);
-    });
+
+    frappe.db
+      .get_value(
+        "Catering Center",
+        frm.doc.center,
+        "catering_menu"
+      )
+      .then((r) => {
+        if (
+          r.message &&
+          r.message.catering_menu &&
+          !frm.doc.catering_menu
+        ) {
+          frm.set_value(
+            "catering_menu",
+            r.message.catering_menu
+          );
+        }
+      });
   }
 });

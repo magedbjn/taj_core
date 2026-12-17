@@ -16,6 +16,16 @@ class CateringProductionPlan(Document):
 
     @frappe.whitelist()
     def generate_plan(self):
+        if not self.is_new():
+            existing_mr = self._get_active_material_request()
+
+            if existing_mr:
+                frappe.throw(
+                    "Material Request "
+                    f"{existing_mr} already exists for this plan. "
+                    "Cancel it before recalculating the Production Plan."
+                )
+
         from taj_core.catering.services.demand_engine import (
             get_center_demand,
         )
@@ -108,6 +118,530 @@ class CateringProductionPlan(Document):
             "person_qty": person_qty,
             "rows": rows,
             "demand": demand,
+        }
+
+    def _material_request_title(self):
+        if not self.name:
+            return None
+
+        return (
+            "Catering Purchase | "
+            f"{self.name}"
+        )
+
+    def _get_active_material_request(self):
+        title = (
+            self._material_request_title()
+        )
+
+        if not title:
+            return None
+
+        return frappe.db.get_value(
+            "Material Request",
+            {
+                "title": title,
+                "material_request_type": "Purchase",
+                "docstatus": ["<", 2],
+            },
+            "name",
+        )
+
+    @staticmethod
+    def _item_uom_factors(item_doc):
+        stock_uom = item_doc.get(
+            "stock_uom"
+        )
+
+        factors = {}
+
+        if stock_uom:
+            factors[stock_uom] = 1.0
+
+        for row in (
+            item_doc.get("uoms") or []
+        ):
+            uom = row.get("uom")
+            factor = flt(
+                row.get(
+                    "conversion_factor"
+                )
+            )
+
+            if uom and factor > 0:
+                factors[uom] = factor
+
+        return factors
+
+    @classmethod
+    def _resolve_material_request_uom(
+        cls,
+        item_doc,
+        requested_uom,
+        pack_content_qty=0,
+        pack_content_uom=None,
+    ):
+        """
+        Translate the Catering purchase package into a valid Item UOM.
+
+        Catering can deliberately use a simple operational name such as
+        "Bag" while ERPNext Item master uses "Bag (40k)".
+
+        No Item/UOM master data is modified.  A fallback is accepted only
+        when the Item UOM conversion exactly matches the Catering package
+        content.
+        """
+        stock_uom = item_doc.get(
+            "stock_uom"
+        )
+
+        if not stock_uom:
+            frappe.throw(
+                f"Item {item_doc.name} has no Stock UOM."
+            )
+
+        if not requested_uom:
+            frappe.throw(
+                f"Item {item_doc.name}: Purchase UOM is missing."
+            )
+
+        factors = cls._item_uom_factors(
+            item_doc
+        )
+
+        exact_factor = factors.get(
+            requested_uom
+        )
+
+        if exact_factor:
+            return (
+                requested_uom,
+                exact_factor,
+            )
+
+        content_qty = flt(
+            pack_content_qty
+        )
+
+        if (
+            content_qty <= 0
+            or not pack_content_uom
+        ):
+            frappe.throw(
+                f"Item {item_doc.name}: Catering Purchase UOM "
+                f"{requested_uom} is not configured on the Item, "
+                "and no package conversion is available."
+            )
+
+        content_factor = factors.get(
+            pack_content_uom
+        )
+
+        if not content_factor:
+            frappe.throw(
+                f"Item {item_doc.name}: Package Content UOM "
+                f"{pack_content_uom} has no Item conversion."
+            )
+
+        expected_factor = (
+            content_qty
+            * content_factor
+        )
+
+        candidates = [
+            uom
+            for uom, factor
+            in factors.items()
+            if abs(
+                flt(factor)
+                - expected_factor
+            ) <= 0.0000001
+        ]
+
+        purchase_uom = item_doc.get(
+            "purchase_uom"
+        )
+
+        if (
+            purchase_uom
+            and purchase_uom
+            in candidates
+        ):
+            return (
+                purchase_uom,
+                factors[
+                    purchase_uom
+                ],
+            )
+
+        if len(candidates) == 1:
+            matched_uom = (
+                candidates[0]
+            )
+
+            return (
+                matched_uom,
+                factors[
+                    matched_uom
+                ],
+            )
+
+        if not candidates:
+            frappe.throw(
+                f"Item {item_doc.name}: no Item UOM conversion "
+                f"matches Catering package "
+                f"{content_qty:g} {pack_content_uom} "
+                f"for {requested_uom}."
+            )
+
+        frappe.throw(
+            f"Item {item_doc.name}: multiple Item UOMs match "
+            f"{content_qty:g} {pack_content_uom}. "
+            "Set the correct Default Purchase UOM on the Item."
+        )
+
+    def _purchase_pack_spec(self, row):
+        """
+        Return the package content entered in Catering Dish.
+
+        This is used only to match a Catering operational package to an
+        existing ERPNext Item UOM. It never changes Item master data.
+        """
+        if not row.dish:
+            return (
+                0.0,
+                None,
+            )
+
+        dish = frappe.get_doc(
+            "Catering Dish",
+            row.dish,
+        )
+
+        if row.row_kind == "Direct Item":
+            return (
+                flt(
+                    dish.get(
+                        "purchase_pack_qty"
+                    )
+                ),
+                dish.get(
+                    "purchase_pack_content_uom"
+                ),
+            )
+
+        matches = []
+
+        for material in (
+            dish.get("materials")
+            or []
+        ):
+            if (
+                material.get(
+                    "material_item"
+                )
+                != row.item_code
+            ):
+                continue
+
+            include = material.get(
+                "include_in_purchase"
+            )
+
+            if (
+                include is not None
+                and not int(
+                    flt(include)
+                )
+            ):
+                continue
+
+            material_purchase_uom = (
+                material.get(
+                    "purchase_uom"
+                )
+                or material.get("uom")
+            )
+
+            if (
+                row.purchase_uom
+                and material_purchase_uom
+                != row.purchase_uom
+            ):
+                continue
+
+            matches.append(
+                material
+            )
+
+        if len(matches) > 1:
+            frappe.throw(
+                f"Dish {row.dish}: multiple purchase rules "
+                f"found for Item {row.item_code}."
+            )
+
+        if not matches:
+            return (
+                0.0,
+                None,
+            )
+
+        material = matches[0]
+
+        return (
+            flt(
+                material.get(
+                    "purchase_pack_qty"
+                )
+            ),
+            material.get(
+                "purchase_pack_content_uom"
+            ),
+        )
+
+    def _build_material_request_items(self):
+        """
+        Build the calculated Material Requirement.
+
+        Purchase quantities are taken exactly from the Production Plan.
+        Rows are aggregated only after the Catering purchase rounding has
+        already been calculated.
+        """
+        grouped = {}
+
+        for row in (
+            self.items or []
+        ):
+            purchase_qty = flt(
+                row.purchase_qty
+            )
+
+            if purchase_qty <= 0:
+                continue
+
+            if not row.item_code:
+                frappe.throw(
+                    f"Row #{row.idx}: purchase quantity exists "
+                    "but ERPNext Item is missing."
+                )
+
+            item = frappe.get_doc(
+                "Item",
+                row.item_code,
+            )
+
+            if not int(
+                flt(
+                    item.get(
+                        "is_purchase_item"
+                    )
+                )
+            ):
+                frappe.throw(
+                    f"Item {row.item_code} is not enabled for Purchase."
+                )
+
+            (
+                pack_content_qty,
+                pack_content_uom,
+            ) = (
+                self._purchase_pack_spec(
+                    row
+                )
+            )
+
+            (
+                mr_uom,
+                conversion_factor,
+            ) = (
+                self._resolve_material_request_uom(
+                    item,
+                    row.purchase_uom,
+                    pack_content_qty,
+                    pack_content_uom,
+                )
+            )
+
+            key = (
+                row.item_code,
+                mr_uom,
+                round(
+                    flt(
+                        conversion_factor
+                    ),
+                    9,
+                ),
+            )
+
+            if key not in grouped:
+                grouped[key] = {
+                    "item_code":
+                        row.item_code,
+                    "item_name":
+                        item.get(
+                            "item_name"
+                        ),
+                    "qty": 0.0,
+                    "uom": mr_uom,
+                    "conversion_factor":
+                        flt(
+                            conversion_factor
+                        ),
+                    "stock_uom":
+                        item.get(
+                            "stock_uom"
+                        ),
+                }
+
+            grouped[key]["qty"] += (
+                purchase_qty
+            )
+
+        return sorted(
+            grouped.values(),
+            key=lambda row: (
+                row["item_code"],
+                row["uom"],
+            ),
+        )
+
+    @staticmethod
+    def _default_company():
+        company = (
+            frappe.defaults
+            .get_user_default(
+                "Company"
+            )
+            or frappe.db
+            .get_single_value(
+                "Global Defaults",
+                "default_company",
+            )
+        )
+
+        if company:
+            return company
+
+        companies = frappe.get_all(
+            "Company",
+            pluck="name",
+            limit_page_length=2,
+        )
+
+        if len(companies) == 1:
+            return companies[0]
+
+        frappe.throw(
+            "Default Company is required before creating "
+            "a Material Request."
+        )
+
+    @frappe.whitelist()
+    def create_material_request(self):
+        """
+        Create one ERPNext Purchase Material Request from the calculated
+        Catering purchase requirement.
+
+        The Material Request remains Draft for purchasing review.
+        Customer, Tax, Item, UOM and Warehouse masters are never modified.
+        """
+        if self.is_new():
+            frappe.throw(
+                "Save the Production Plan before creating "
+                "a Material Request."
+            )
+
+        if self.calculation_status not in {
+            "Calculated",
+            "Reviewed",
+        }:
+            frappe.throw(
+                "Generate the Production Plan before creating "
+                "a Material Request."
+            )
+
+        existing = (
+            self._get_active_material_request()
+        )
+
+        if existing:
+            return {
+                "material_request":
+                    existing,
+                "created": False,
+            }
+
+        requirement = (
+            self._build_material_request_items()
+        )
+
+        if not requirement:
+            frappe.throw(
+                "There are no purchase requirements "
+                "in this Production Plan."
+            )
+
+        company = (
+            self._default_company()
+        )
+
+        schedule_date = (
+            frappe.utils.today()
+        )
+
+        mr = frappe.new_doc(
+            "Material Request"
+        )
+
+        mr.material_request_type = (
+            "Purchase"
+        )
+
+        mr.company = company
+        mr.transaction_date = (
+            frappe.utils.today()
+        )
+
+        mr.schedule_date = (
+            schedule_date
+        )
+
+        mr.title = (
+            self._material_request_title()
+        )
+
+        for item in requirement:
+            mr.append(
+                "items",
+                {
+                    "item_code":
+                        item[
+                            "item_code"
+                        ],
+                    "qty":
+                        item["qty"],
+                    "uom":
+                        item["uom"],
+                    "conversion_factor":
+                        item[
+                            "conversion_factor"
+                        ],
+                    "stock_uom":
+                        item[
+                            "stock_uom"
+                        ],
+                    "schedule_date":
+                        schedule_date,
+                },
+            )
+
+        # Keep it Draft. Purchasing reviews/submits through ERPNext.
+        mr.insert()
+
+        return {
+            "material_request":
+                mr.name,
+            "created": True,
         }
 
     @staticmethod
