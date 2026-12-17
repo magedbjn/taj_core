@@ -73,3 +73,32 @@ def test_menu_calculation_reads_dish_lines():
     ).read_text()
 
     assert 'menu.get("dish_lines")' in engine
+
+
+
+def test_menu_dish_line_fetch_fields_exist_on_dish():
+    line = _doctype_json(
+        "catering_menu_dish_line",
+        "catering_menu_dish_line.json",
+    )
+
+    dish = _doctype_json(
+        "catering_dish",
+        "catering_dish.json",
+    )
+
+    dish_fields = _fields(dish)
+
+    for field in line.get("fields", []):
+        fetch_from = field.get("fetch_from") or ""
+
+        if not fetch_from.startswith("dish."):
+            continue
+
+        source_field = fetch_from.split(".", 1)[1]
+
+        assert source_field in dish_fields, (
+            f"{field.get('fieldname')} fetches "
+            f"missing Catering Dish field "
+            f"{source_field}"
+        )

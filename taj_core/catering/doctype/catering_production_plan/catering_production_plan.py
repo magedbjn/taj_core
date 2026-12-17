@@ -35,6 +35,8 @@ class CateringProductionPlan(Document):
                 "Effective persons must be greater than zero."
             )
 
+        self.person_qty = person_qty
+
         demand_rows = list(
             demand.get("rows") or []
         )

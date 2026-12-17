@@ -509,5 +509,6 @@ def test_generate_plan_sets_calculation_status():
         result = plan.generate_plan()
 
     assert result["person_qty"] == 1
+    assert plan.person_qty == 1
     assert plan.calculation_status == "Calculated"
     assert not getattr(plan, "status", None)
