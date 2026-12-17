@@ -20,6 +20,7 @@
 - Nutrition Facts Ar (10x7): use a shared SFDA/GSO 2233:2021 daily-value reference for the printed, rounded quantities: total fat 70 g, saturated fat 20 g, sodium 2400 mg, carbohydrates 260 g, cholesterol 300 mg, fiber 28 g, protein 50 g, and added sugars 50 g; leave the percentage for total sugars blank.
 
 ### Fixed
+- Fix Menu A5 overflow by automatically adjusting item font sizes and row spacing to fit a single A5 page when printing from the Taj menu.
 - Checklist User immediately shows the completed inspection and removes the submit action after successful submission.
 - Load Checklist User cards with read-only requests and save pending answers before switching between inspections.
 - Checklist task cards show the task, its location and status. Open a card to see the questions and other details.

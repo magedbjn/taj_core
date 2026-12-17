@@ -3,6 +3,82 @@
     const method =
         "taj_core.taj_manufacturing.printing.menu_a5.get_print_options";
 
+    function fitMenuLayout(inner) {
+        const instructions = inner.querySelector(".instructions-block");
+        const note = inner.querySelector(".production-note");
+
+        if (!instructions || !note) {
+            throw new Error("Incomplete Menu A5 layout");
+        }
+
+        const cells = [...inner.querySelectorAll(".item-row td")];
+        const names = [...inner.querySelectorAll(".shrink-cell")];
+        const view = inner.ownerDocument.defaultView;
+
+        const originalFonts = names.map(el =>
+            parseFloat(view.getComputedStyle(el).fontSize)
+        );
+
+        const layouts = [
+            {name: "normal", font: 8, padding: 0.30},
+            {name: "compact", font: 8, padding: 0.15},
+            {name: "compact-plus", font: 7.5, padding: 0.05},
+            {name: "compact-extra", font: 7.25, padding: 0.05},
+            {name: "dense", font: 7, padding: 0.05}
+        ];
+
+        for (const layout of layouts) {
+            if (layout.name !== "normal") {
+                cells.forEach(el => {
+                    el.style.setProperty(
+                        "padding-top",
+                        layout.padding + "mm",
+                        "important"
+                    );
+
+                    el.style.setProperty(
+                        "padding-bottom",
+                        layout.padding + "mm",
+                        "important"
+                    );
+
+                    el.style.setProperty(
+                        "font-size",
+                        layout.font + "pt",
+                        "important"
+                    );
+                });
+
+                names.forEach((el, index) => {
+                    el.style.setProperty(
+                        "font-size",
+                        Math.min(
+                            originalFonts[index],
+                            layout.font * 96 / 72
+                        ) + "px",
+                        "important"
+                    );
+                });
+            }
+
+            const overflow =
+                instructions.getBoundingClientRect().bottom -
+                note.getBoundingClientRect().top;
+
+            const truncated = names.some(el =>
+                el.scrollWidth > el.clientWidth + 1
+            );
+
+            if (overflow <= -(0.5 * 96 / 25.4) && !truncated) {
+                inner.dataset.menuA5Layout = layout.name;
+                return true;
+            }
+        }
+
+        inner.dataset.menuA5Layout = "overflow";
+        return false;
+    }
+
     async function start(frm, manufacture) {
         if (frm.is_dirty()) {
             frappe.msgprint(__("Save the document before printing."));
@@ -123,23 +199,7 @@
                             )
                         );
 
-                        const instructions =
-                            inner.querySelector(".instructions-block");
-
-                        const note =
-                            inner.querySelector(".production-note");
-
-                        const clipped = instructions && note
-                            && instructions.getBoundingClientRect().bottom
-                            > note.getBoundingClientRect().top;
-
-                        const truncated = Array.from(
-                            inner.querySelectorAll(".shrink-cell")
-                        ).some(cell =>
-                            cell.scrollWidth > cell.clientWidth + 1
-                        );
-
-                        if (clipped || truncated) {
+                        if (!fitMenuLayout(inner)) {
                             win.close();
 
                             frappe.msgprint(
