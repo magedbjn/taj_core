@@ -1,3 +1,5 @@
+import inspect
+
 import frappe
 from frappe import _
 from frappe.utils import flt
@@ -72,6 +74,9 @@ class CustomProductionPlan(ERPNextProductionPlan):
         sub_assembly_items_store = []
         source_name_to_final_name = {}
         bin_details = frappe._dict()
+        track_semi_finished_goods = True
+
+        builder_params = inspect.signature(build_sub_assembly_items).parameters
 
         for row in self.po_items:
             if self.skip_available_sub_assembly_item and not self.sub_assembly_warehouse:
@@ -83,18 +88,33 @@ class CustomProductionPlan(ERPNextProductionPlan):
             if not row.bom_no:
                 frappe.throw(_("Row #{0}: Please select the BOM No in Assembly Items").format(row.idx))
 
+            if frappe.db.get_value("BOM", row.bom_no, "track_semi_finished_goods"):
+                frappe.msgprint(
+                    _(
+                        "Row #{0}: Since 'Track Semi Finished Goods' is enabled, the BOM {1} cannot be used for Sub Assembly Items"
+                    ).format(row.idx, row.bom_no)
+                )
+                continue
+
+            track_semi_finished_goods = False
             bom_data = []
 
-            build_sub_assembly_items(
-                [item.production_item for item in sub_assembly_items_store],
-                bin_details,
-                row.bom_no,
-                bom_data,
-                row.planned_qty,
-                self.company,
-                warehouse=self.sub_assembly_warehouse,
-                skip_available_sub_assembly_item=self.skip_available_sub_assembly_item,
-            )
+            builder_args = {
+                "bin_details": bin_details,
+                "bom_no": row.bom_no,
+                "bom_data": bom_data,
+                "to_produce_qty": row.planned_qty,
+                "company": self.company,
+                "warehouse": self.sub_assembly_warehouse,
+                "skip_available_sub_assembly_item": self.skip_available_sub_assembly_item,
+            }
+
+            if "sub_assembly_items" in builder_params:
+                builder_args["sub_assembly_items"] = [
+                    item.production_item for item in sub_assembly_items_store
+                ]
+
+            build_sub_assembly_items(**builder_args)
 
             self.set_sub_assembly_items_based_on_level(row, bom_data, manufacturing_type)
 
@@ -105,7 +125,11 @@ class CustomProductionPlan(ERPNextProductionPlan):
 
             sub_assembly_items_store.extend(bom_data)
 
-        if not sub_assembly_items_store and self.skip_available_sub_assembly_item:
+        if (
+            not track_semi_finished_goods
+            and not sub_assembly_items_store
+            and self.skip_available_sub_assembly_item
+        ):
             message = (
                 _(
                     "As there are sufficient Sub Assembly Items, Work Order is not required for Warehouse {0}."

@@ -20,6 +20,7 @@
   "section_break_iygn",
   "questions",
   "enable_quick_pass",
+  "enable_qc_review",
   "section_break_cibg",
   "enable_time_control",
   "schedule_time",
@@ -247,6 +248,13 @@
    "label": "Escalation User",
    "options": "User",
    "hidden": 1
+  },
+  {
+   "fieldname": "enable_qc_review",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Enable Optional Quality Review",
+   "description": "Quality can record separate observations after completion."
   }
  ],
  "grid_page_length": 50,

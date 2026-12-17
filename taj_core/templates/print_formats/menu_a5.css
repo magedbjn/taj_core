@@ -1,0 +1,1473 @@
+/* =========================================================
+   PAGE
+   ========================================================= */
+
+@page {
+    size: A5 portrait;
+    margin: 0;
+}
+
+
+* {
+    box-sizing: border-box;
+
+    -webkit-print-color-adjust: exact !important;
+
+    print-color-adjust: exact !important;
+}
+
+
+html,
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+
+/* =========================================================
+   PRINT FORMAT
+   ========================================================= */
+
+.print-format {
+
+    width: 148mm !important;
+
+    min-width: 148mm !important;
+
+    max-width: 148mm !important;
+
+
+    height: 210mm !important;
+
+    min-height: 210mm !important;
+
+    max-height: 210mm !important;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    overflow: hidden !important;
+
+
+    background: #ffffff !important;
+
+    color: #000000 !important;
+
+
+    font-family:
+        Arial,
+        Tahoma,
+        sans-serif;
+
+
+    font-size: 8pt !important;
+}
+
+
+/* =========================================================
+   SINGLE A5 PORTRAIT SHEET
+   ========================================================= */
+
+.a5-sheet {
+
+    display: block;
+
+
+    width: 148mm !important;
+
+    height: 210mm !important;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    overflow: hidden !important;
+
+
+    page-break-before: avoid !important;
+
+    page-break-after: avoid !important;
+
+    page-break-inside: avoid !important;
+
+
+    break-inside: avoid !important;
+}
+
+
+/* =========================================================
+   SINGLE A5 COPY
+   ========================================================= */
+
+.menu-copy {
+
+    display: block;
+
+
+    width: 148mm !important;
+
+    height: 210mm !important;
+
+
+    padding-top: 0.5mm;
+
+    padding-bottom: 2mm;
+
+
+    padding-left: 5mm;
+
+    padding-right: 5mm;
+
+
+    overflow: hidden !important;
+
+
+    font-size: 8pt !important;
+}
+
+
+
+/* =========================================================
+   INNER PAGE
+   ========================================================= */
+
+.menu-inner {
+
+    position: relative;
+
+
+    width: 100%;
+
+    height: 207.5mm;
+
+
+    margin: 0 !important;
+
+
+    padding:
+        0
+        0
+        9mm
+        0;
+
+
+    overflow: hidden;
+}
+
+
+.menu-inner.has-letter-footer {
+
+    padding-bottom: 15mm;
+}
+
+
+/* =========================================================
+   ARABIC
+   ========================================================= */
+
+.ar {
+
+    direction: rtl;
+
+    text-align: right;
+
+
+    font-family:
+        Arial,
+        Tahoma,
+        sans-serif;
+}
+
+
+/* =========================================================
+   LETTER HEAD
+   NO SPACE BELOW
+   ========================================================= */
+
+.embedded-letter-head {
+
+    display: block;
+
+
+    width: 100%;
+
+
+    max-height: 12mm;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    overflow: hidden;
+
+
+    line-height: 1 !important;
+
+
+    background: #ffffff !important;
+
+    color: #000000 !important;
+
+
+    filter: grayscale(100%);
+
+    -webkit-filter: grayscale(100%);
+}
+
+
+.embedded-letter-head * {
+
+    margin-top: 0 !important;
+
+    margin-bottom: 0 !important;
+
+
+    padding-top: 0 !important;
+
+    padding-bottom: 0 !important;
+
+
+    color: #000000 !important;
+
+    border-color: #000000 !important;
+}
+
+
+.embedded-letter-head p,
+.embedded-letter-head div {
+
+    margin-top: 0 !important;
+
+    margin-bottom: 0 !important;
+}
+
+
+.embedded-letter-head img {
+
+    display: block;
+
+
+    margin: 0 auto !important;
+
+    padding: 0 !important;
+
+
+    max-width: 100% !important;
+
+    max-height: 11mm !important;
+
+
+    width: auto !important;
+
+    height: auto !important;
+
+
+    filter:
+        grayscale(100%)
+        contrast(130%) !important;
+
+
+    -webkit-filter:
+        grayscale(100%)
+        contrast(130%) !important;
+}
+
+
+.embedded-letter-head table {
+
+    width: 100% !important;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    border-spacing: 0 !important;
+
+    border-collapse: collapse !important;
+}
+
+
+.embedded-letter-head td {
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+}
+
+
+/* =========================================================
+   COMPANY LOGO FALLBACK
+   ========================================================= */
+
+.company-logo {
+
+    width: 100%;
+
+    height: 10mm;
+
+
+    display: flex;
+
+
+    justify-content: center;
+
+    align-items: center;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+}
+
+
+.company-logo img {
+
+    max-width: 42mm;
+
+    max-height: 9mm;
+
+
+    width: auto;
+
+    height: auto;
+
+
+    margin: 0 !important;
+
+
+    filter:
+        grayscale(100%)
+        contrast(130%);
+
+
+    -webkit-filter:
+        grayscale(100%)
+        contrast(130%);
+}
+
+
+/* =========================================================
+   MADE IN SAUDI
+   ========================================================= */
+
+.made-in-saudi {
+
+    display: table;
+
+
+    width: 100%;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    font-size: 8pt !important;
+
+    font-weight: bold;
+
+
+    line-height: 1;
+}
+
+
+.made-in-saudi span {
+
+    display: table-cell;
+
+    width: 50%;
+}
+
+
+.made-in-saudi .ar {
+
+    text-align: right;
+}
+
+
+/* =========================================================
+   MRE
+   ========================================================= */
+
+.mre-logo {
+
+    width: 100%;
+
+
+    margin:
+        0
+        0
+        0.4mm
+        0;
+
+
+    padding: 0;
+
+
+    text-align: center;
+
+
+    color: #000000 !important;
+
+    background: #ffffff !important;
+
+
+    white-space: nowrap;
+
+
+    font-family:
+        "Arial Black",
+        "Helvetica Neue",
+        Arial,
+        sans-serif;
+
+
+    font-size: 29pt !important;
+
+    font-weight: 900;
+
+
+    line-height: 0.72;
+
+
+    letter-spacing: -3.5px;
+
+
+    transform: scaleX(1.07);
+
+    transform-origin: center center;
+}
+
+
+/* =========================================================
+   MENU TITLE
+   ========================================================= */
+
+.menu-title {
+
+    display: table;
+
+
+    width: 100%;
+
+
+    margin:
+        0
+        0
+        0.2mm
+        0;
+
+
+    padding:
+        0.30mm
+        0.60mm;
+
+
+    background: #000000 !important;
+
+    color: #ffffff !important;
+
+
+    font-size: 8pt !important;
+
+    font-weight: bold;
+
+
+    line-height: 1;
+}
+
+
+.menu-title span {
+
+    display: table-cell;
+
+    width: 50%;
+
+    color: #ffffff !important;
+}
+
+
+.menu-title .ar {
+
+    text-align: right;
+}
+
+
+/* =========================================================
+   TABLES
+   ========================================================= */
+
+.menu-table,
+.totals-table {
+
+    width: 100%;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    border-collapse: collapse !important;
+
+    border-spacing: 0 !important;
+
+
+    table-layout: fixed;
+
+
+    font-size: 8pt !important;
+}
+
+
+/* =========================================================
+   COLUMN WIDTHS
+   ========================================================= */
+
+.col-item-en {
+
+    width: 35%;
+}
+
+
+.col-item-ar {
+
+    width: 28%;
+}
+
+
+.col-qty {
+
+    width: 8%;
+}
+
+
+.col-weight {
+
+    width: 13%;
+}
+
+
+.col-calories {
+
+    width: 16%;
+}
+
+
+/* =========================================================
+   HEADERS
+   ========================================================= */
+
+.menu-table th {
+
+    margin: 0 !important;
+
+
+    padding:
+        0.15mm
+        0.30mm !important;
+
+
+    vertical-align: middle;
+
+    text-align: center;
+
+
+    background: #000000 !important;
+
+    color: #ffffff !important;
+
+
+    border: 0 !important;
+
+
+    font-size: 8pt !important;
+
+    font-weight: bold;
+
+
+    line-height: 1;
+}
+
+
+.header-en th {
+
+    border-top:
+        0.15mm
+        solid
+        #ffffff !important;
+}
+
+
+/* =========================================================
+   MEAL SECTIONS
+   ========================================================= */
+
+.meal-section td {
+
+    margin: 0 !important;
+
+
+    padding-top: 0.15mm !important;
+
+    padding-bottom: 0.15mm !important;
+
+
+    padding-left: 0.45mm !important;
+
+    padding-right: 0.45mm !important;
+
+
+    background: #000000 !important;
+
+    color: #ffffff !important;
+
+
+    border: 0 !important;
+
+
+    font-size: 8pt !important;
+
+    font-weight: bold;
+
+
+    line-height: 1;
+}
+
+
+/* =========================================================
+   ITEM ROWS
+   ========================================================= */
+
+.item-row td {
+
+    margin: 0 !important;
+
+
+    padding-top: 0.30mm !important;
+
+    padding-bottom: 0.30mm !important;
+
+
+    padding-left: 0.30mm !important;
+
+    padding-right: 0.30mm !important;
+
+
+    border: 0 !important;
+
+
+    vertical-align: middle;
+
+
+    font-size: 8pt !important;
+
+
+    line-height: 1.03 !important;
+
+
+    color: #000000 !important;
+
+
+    overflow: hidden !important;
+}
+
+
+/* =========================================================
+   ITEM SHRINK
+   ========================================================= */
+
+.shrink-cell {
+
+    display: block;
+
+
+    width: 100%;
+
+    max-width: 100%;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    white-space: nowrap !important;
+
+
+    overflow: hidden !important;
+
+
+    text-overflow: clip !important;
+
+
+    line-height: 1 !important;
+}
+
+
+.fit-8 {
+
+    font-size: 8pt !important;
+}
+
+
+.fit-75 {
+
+    font-size: 7.5pt !important;
+}
+
+
+.fit-7 {
+
+    font-size: 7pt !important;
+}
+
+
+.fit-65 {
+
+    font-size: 6.5pt !important;
+}
+
+
+.fit-6 {
+
+    font-size: 6pt !important;
+}
+
+
+/* =========================================================
+   NUMBERS
+   ========================================================= */
+
+.num {
+
+    text-align: center;
+
+
+    white-space: nowrap !important;
+
+
+    font-variant-numeric:
+        tabular-nums;
+}
+
+
+/* =========================================================
+   TOTALS HEADER
+   ========================================================= */
+
+.section-heading {
+
+    display: table;
+
+
+    width: 100%;
+
+
+    margin:
+        0.15mm
+        0
+        0
+        0;
+
+
+    padding:
+        0.18mm
+        0.45mm;
+
+
+    background: #000000 !important;
+
+    color: #ffffff !important;
+
+
+    font-size: 8pt !important;
+
+    font-weight: bold;
+
+
+    line-height: 1;
+}
+
+
+.section-heading span {
+
+    display: table-cell;
+
+    width: 50%;
+
+    color: #ffffff !important;
+}
+
+
+/* =========================================================
+   TOTALS TABLE
+   ========================================================= */
+
+.totals-table td {
+
+    margin: 0 !important;
+
+
+    padding-top: 0 !important;
+
+    padding-bottom: 0 !important;
+
+
+    padding-left: 0.35mm !important;
+
+    padding-right: 0.35mm !important;
+
+
+    border: 0 !important;
+
+
+    font-size: 8pt !important;
+
+
+    line-height: 1;
+
+
+    vertical-align: middle;
+}
+
+
+/* =========================================================
+   GRAND TOTAL
+   ========================================================= */
+
+.grand-total td {
+
+    background: #000000 !important;
+
+    color: #ffffff !important;
+
+
+    font-weight: bold;
+
+
+    padding-top: 0.15mm !important;
+
+    padding-bottom: 0.15mm !important;
+}
+
+
+/* =========================================================
+   INSTRUCTIONS
+   ========================================================= */
+
+.instructions-block {
+
+    width: 100%;
+
+
+    margin:
+        0.5mm
+        0
+        0
+        0;
+
+
+    padding: 0;
+
+
+    color: #000000 !important;
+
+
+    font-size: 8pt !important;
+
+
+    line-height: 1.08;
+}
+
+
+.instruction-section {
+
+    width: 100%;
+
+
+    margin:
+        0
+        0
+        0.55mm
+        0;
+
+
+    padding: 0;
+}
+
+
+/* =========================================================
+   INSTRUCTION TITLE
+   ========================================================= */
+
+.instruction-section-title {
+
+    display: table;
+
+
+    table-layout: fixed;
+
+
+    width: 100%;
+
+
+    margin:
+        0
+        0
+        0.35mm
+        0;
+
+
+    padding:
+        0.32mm
+        0.65mm;
+
+
+    background: #000000 !important;
+
+    color: #ffffff !important;
+
+
+    font-size: 8pt !important;
+
+    font-weight: bold;
+
+
+    line-height: 1;
+}
+
+
+.instruction-section-title span {
+
+    display: table-cell;
+
+    width: 50%;
+
+    color: #ffffff !important;
+}
+
+
+.instruction-section-title span:last-child {
+
+    text-align: right;
+}
+
+
+/* =========================================================
+   INSTRUCTION ROW
+   ========================================================= */
+
+.instruction-row {
+
+    display: table;
+
+
+    table-layout: fixed;
+
+
+    width: 100%;
+
+
+    margin:
+        0
+        0
+        0.30mm
+        0;
+
+
+    padding: 0;
+
+
+    page-break-inside: avoid !important;
+
+    break-inside: avoid !important;
+}
+
+
+/* =========================================================
+   ICONS
+   ========================================================= */
+
+.instruction-icon {
+
+    display: table-cell;
+
+
+    width: 8mm;
+
+
+    vertical-align: middle;
+
+
+    text-align: center;
+}
+
+
+.icon-en {
+
+    padding-right: 0.8mm;
+}
+
+
+.icon-ar {
+
+    padding-left: 0.8mm;
+}
+
+
+/* =========================================================
+   INSTRUCTION TEXT
+   ========================================================= */
+
+.instruction-en,
+.instruction-ar {
+
+    display: table-cell;
+
+
+    vertical-align: middle;
+
+
+    font-size: 8pt !important;
+
+
+    line-height: 1.08;
+
+
+    white-space: normal !important;
+
+
+    overflow-wrap: break-word !important;
+
+    word-wrap: break-word !important;
+}
+
+
+.instruction-en {
+
+    padding-right: 1.2mm;
+
+    text-align: left;
+}
+
+
+.instruction-ar {
+
+    padding-left: 1.2mm;
+
+    direction: rtl;
+
+    text-align: right;
+}
+
+
+/* =========================================================
+   ICON SVG
+   ========================================================= */
+
+.instruction-icon-svg {
+
+    display: block;
+
+
+    width: 6.5mm;
+
+    height: 6.5mm;
+
+
+    margin: 0 auto;
+
+
+    color: #000000 !important;
+}
+
+
+.heating-row .instruction-icon-svg {
+
+    width: 7.5mm;
+
+    height: 7.5mm;
+}
+
+
+.instruction-icon-svg * {
+
+    stroke: #000000;
+}
+
+
+/* =========================================================
+   ALLERGY
+   ========================================================= */
+
+.allergy-section {
+
+    margin-bottom: 0;
+}
+
+
+/* =========================================================
+   PRODUCTION NOTE
+   ========================================================= */
+
+.production-note {
+
+    position: absolute;
+
+
+    left: 0;
+
+    right: 0;
+
+
+    bottom: 0.5mm;
+
+
+    padding:
+        0.55mm
+        0;
+
+
+    border-top:
+        0.20mm
+        solid
+        #000000;
+
+
+    text-align: center;
+
+
+    direction: rtl;
+
+
+    font-family:
+        Arial,
+        Tahoma,
+        sans-serif;
+
+
+    font-size: 6.5pt !important;
+
+
+    line-height: 1.15;
+
+
+    color: #000000 !important;
+
+
+    background: #ffffff !important;
+}
+
+
+.production-note strong {
+
+    font-weight: 700 !important;
+
+    color: #000000 !important;
+}
+
+
+.has-letter-footer .production-note {
+
+    bottom: 6mm;
+}
+
+
+/* =========================================================
+   LETTER HEAD FOOTER
+   ========================================================= */
+
+.embedded-letter-footer {
+
+    position: absolute;
+
+
+    left: 0;
+
+    right: 0;
+
+    bottom: 0;
+
+
+    max-height: 5.5mm;
+
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+
+    overflow: hidden;
+
+
+    font-size: 6pt !important;
+
+
+    color: #000000 !important;
+
+
+    filter: grayscale(100%);
+
+    -webkit-filter: grayscale(100%);
+}
+
+
+.embedded-letter-footer * {
+
+    margin-top: 0 !important;
+
+    margin-bottom: 0 !important;
+
+
+    color: #000000 !important;
+
+    border-color: #000000 !important;
+}
+
+
+.embedded-letter-footer img {
+
+    max-height: 5mm !important;
+
+
+    width: auto !important;
+
+
+    filter:
+        grayscale(100%)
+        contrast(130%) !important;
+
+
+    -webkit-filter:
+        grayscale(100%)
+        contrast(130%) !important;
+}
+
+
+/* =========================================================
+   SCREEN PREVIEW
+   ========================================================= */
+
+@media screen {
+
+    html,
+    body {
+
+        width: auto !important;
+
+        height: auto !important;
+
+
+        max-width: none !important;
+
+        max-height: none !important;
+
+
+        overflow: auto !important;
+
+
+        background: #dddddd !important;
+    }
+
+
+    .print-format {
+
+        display: block !important;
+
+
+        width: 148mm !important;
+
+        min-width: 148mm !important;
+
+        max-width: 148mm !important;
+
+
+        height: 210mm !important;
+
+
+        margin:
+            10mm
+            auto !important;
+
+
+        background: #ffffff !important;
+
+
+        box-shadow:
+            0
+            0
+            5mm
+            rgba(0, 0, 0, 0.20);
+    }
+
+
+    .a5-sheet {
+
+        width: 148mm !important;
+
+        height: 210mm !important;
+    }
+
+}
+
+
+/* =========================================================
+   PRINT
+   ========================================================= */
+
+@media print {
+
+    html,
+    body {
+
+        width: 148mm !important;
+
+        height: 210mm !important;
+
+
+        margin: 0 !important;
+
+        padding: 0 !important;
+
+
+        overflow: hidden !important;
+
+
+        background: #ffffff !important;
+    }
+
+
+    .print-format {
+
+        width: 148mm !important;
+
+        min-width: 148mm !important;
+
+        max-width: 148mm !important;
+
+
+        height: 210mm !important;
+
+        min-height: 210mm !important;
+
+        max-height: 210mm !important;
+
+
+        margin: 0 !important;
+
+        padding: 0 !important;
+
+
+        overflow: hidden !important;
+    }
+
+
+    .a5-sheet {
+
+        width: 148mm !important;
+
+        height: 210mm !important;
+
+
+        overflow: hidden !important;
+    }
+
+
+    .menu-copy {
+
+        width: 148mm !important;
+
+        height: 210mm !important;
+
+
+        padding-top: 0.5mm !important;
+
+        padding-left: 5mm !important;
+
+        padding-right: 5mm !important;
+
+
+        overflow: hidden !important;
+    }
+
+}
+/* =========================================================
+   COMPACT SINGLE-ROW BRAND HEADER
+   ========================================================= */
+.brand-header {
+    display: table !important;
+    table-layout: fixed;
+    width: 100%;
+    height: 12mm;
+    margin: 0 0 0.5mm 0 !important;
+    padding: 0 !important;
+    border-collapse: collapse;
+}
+.brand-logo-cell,
+.brand-mre-cell {
+    display: table-cell !important;
+    width: 50%;
+    height: 12mm;
+    vertical-align: middle;
+    padding: 0 !important;
+}
+.brand-logo-cell { text-align: left; }
+.brand-mre-cell { text-align: right; }
+.brand-header .embedded-letter-head,
+.brand-header .company-logo {
+    width: 100%;
+    height: auto;
+    max-height: 11mm;
+    margin: 0 !important;
+    overflow: hidden;
+}
+.brand-header .embedded-letter-head img,
+.brand-header .company-logo img {
+    max-width: 100% !important;
+    max-height: 10mm !important;
+    margin: 0 !important;
+    object-fit: contain;
+    object-position: left center;
+}
+.brand-header .company-logo {
+    display: block !important;
+    text-align: left !important;
+}
+.brand-header .mre-logo {
+    width: 100% !important;
+    margin: 0 !important;
+    text-align: right !important;
+    transform: none !important;
+    line-height: 1 !important;
+}
+
+/* Meal subtotals and grand total in the main table */
+.menu-table .meal-section td.num { text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.menu-table .grand-total td { background:#000 !important; color:#fff !important; font-weight:bold; padding:0.2mm 0.45mm !important; }
+
+/* =========================================================
+   COLORED COMPANY LOGO (A5 PORTRAIT)
+   Keep original image colors in the header and letterhead.
+   Other black-and-white table and instruction styling is unchanged.
+   ========================================================= */
+.brand-header .embedded-letter-head,
+.brand-header .embedded-letter-head img,
+.brand-header .embedded-letter-head svg,
+.brand-header .company-logo,
+.brand-header .company-logo img,
+.embedded-letter-footer,
+.embedded-letter-footer img {
+    filter: none !important;
+    -webkit-filter: none !important;
+}

@@ -371,16 +371,11 @@ class ChecklistTodayPage {
             overdue: __("Overdue"),
             completed: __("Completed"),
         };
-        const owner = row.taken_by || row.assigned_user || "";
         const scope = checklist_scope_label(row);
         const delay = Number(row.delay_minutes || 0);
         const delayLabel = delay > 0 ? format_checklist_delay(delay) : "";
-        const ownerMeta = owner
-            ? `<span><small>${__("Assigned")}</small>${this.escape(owner)}</span>`
-            : "";
-        const attentionReason = row.attention_reason ? `<span class="ct-alert-text">${this.escape(row.attention_reason)}</span>` : "";
         const issue = row.has_issue ? `<span class="ct-mini-badge ct-mini-issue">${this.escape(row.result_status || __("Issue"))}</span>` : "";
-        const due = row.deadline_at ? frappe.datetime.str_to_user(row.deadline_at) : (row.scheduled_start_at ? frappe.datetime.str_to_user(row.scheduled_start_at) : "-");
+        const due = bucket === "overdue" && row.deadline_at ? frappe.datetime.str_to_user(row.deadline_at) : "";
 
         return `
             <article class="ct-task-card ct-task-${bucket}" data-name="${this.escape(row.name)}" tabindex="0">
@@ -392,17 +387,14 @@ class ChecklistTodayPage {
                 <div class="ct-task-main">
                     <div>
                         <h3>${this.escape(row.template || row.name)}</h3>
-                        <div class="ct-task-name">${this.escape(row.name)}</div>
+                        <div class="ct-task-name">${this.escape(scope)}</div>
                     </div>
                     <button class="btn btn-sm btn-primary ct-open-task" type="button">${bucket === "completed" ? __("View") : __("Open")}</button>
                 </div>
-                <div class="ct-task-meta">
-                    <span><small>${__("Scope")}</small>${this.escape(scope)}</span>
-                    ${ownerMeta}
-                    <span><small>${__("Due")}</small>${this.escape(due)}</span>
+                ${due || delayLabel ? `<div class="ct-task-meta">
+                    ${due ? `<span><small>${__("Due")}</small>${this.escape(due)}</span>` : ""}
                     ${delayLabel ? `<span class="ct-delay"><small>${__("Delay")}</small>${this.escape(delayLabel)}</span>` : ""}
-                </div>
-                ${attentionReason}
+                </div>` : ""}
             </article>
         `;
     }

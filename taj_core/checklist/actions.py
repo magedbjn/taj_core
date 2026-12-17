@@ -242,6 +242,10 @@ def process_checklist_actions(doc):
 
         row_has_issue = cint(getattr(row, "has_issue", 0))
         if not row_has_issue:
+            answer = cstr(getattr(row, "answer", None)).strip().casefold()
+            if answer in ("", "n/a"):
+                continue
+
             linked = []
             for action_name in _find_open_actions_for_question(doc, row):
                 action = frappe.get_doc("Checklist Action", action_name)

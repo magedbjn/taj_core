@@ -60,9 +60,23 @@ class RawMaterialSpecification(Document):
                 item.is_purchase_item = 1
                 item.include_item_in_manufacturing = 1
 
-            item.save(
-                ignore_permissions=True
+            previous_item = frappe.db.get_value(
+                "Item",
+                self.item_code,
+                [
+                    "is_purchase_item",
+                    "include_item_in_manufacturing",
+                ],
+                as_dict=True,
             )
+
+            if (
+                previous_item.is_purchase_item
+                != item.is_purchase_item
+                or previous_item.include_item_in_manufacturing
+                != item.include_item_in_manufacturing
+            ):
+                item.save(ignore_permissions=True)
 
         finally:
             if previous_flag is missing:

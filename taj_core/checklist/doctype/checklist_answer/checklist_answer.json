@@ -5,20 +5,22 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "amended_from",
+  "checklist_tab",
+  "inspection_summary_section",
+  "template",
+  "schedule",
   "posting_date",
   "source_due_date",
   "generation_key",
-  "schedule",
-  "template",
-  "company",
-  "status",
-  "result_status",
   "column_break_uwgo",
+  "company",
   "department",
   "plant_floor",
   "warehouse",
   "asset",
+  "execution_column",
+  "status",
+  "result_status",
   "assignment_type",
   "assigned_user",
   "taken_by",
@@ -38,6 +40,11 @@
   "replacement_worker_count",
   "worker_shortage_count",
   "worker_requirement_status",
+  "quality_review_tab",
+  "qc_section",
+  "qc_review_enabled",
+  "qc_review_html",
+  "timing_audit_tab",
   "section_break_rmiw",
   "scheduled_start_at",
   "deadline_at",
@@ -59,33 +66,19 @@
   "production_started_at",
   "production_work_order",
   "completion_percent_at_production_start",
-  "incomplete_items_at_production_start"
+  "incomplete_items_at_production_start",
+  "amended_from"
  ],
  "fields": [
   {
-   "fieldname": "answer",
-   "fieldtype": "Table",
-   "label": "Answer",
-   "options": "Checklist Answer Question"
+   "fieldname": "checklist_tab",
+   "fieldtype": "Tab Break",
+   "label": "Checklist"
   },
   {
-   "fieldname": "amended_from",
-   "fieldtype": "Link",
-   "label": "Amended From",
-   "no_copy": 1,
-   "options": "Checklist Answer",
-   "print_hide": 1,
-   "read_only": 1,
-   "search_index": 1
-  },
-  {
-   "fieldname": "schedule",
-   "fieldtype": "Link",
-   "label": "Schedule",
-   "options": "Checklist Schedule",
-   "read_only": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "fieldname": "inspection_summary_section",
+   "fieldtype": "Section Break",
+   "label": "Inspection Summary"
   },
   {
    "fieldname": "template",
@@ -97,6 +90,15 @@
    "read_only": 1
   },
   {
+   "fieldname": "schedule",
+   "fieldtype": "Link",
+   "label": "Schedule",
+   "options": "Checklist Schedule",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
    "default": "Today",
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -104,12 +106,20 @@
    "read_only": 1
   },
   {
-   "default": "Draft",
-   "fieldname": "status",
-   "fieldtype": "Select",
-   "label": "Status",
-   "options": "Draft\nIn Progress\nCompleted\nExpired\nAuto Closed\nAuto Closed - Incomplete\nMissed",
+   "fieldname": "source_due_date",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Source Due Date",
    "read_only": 1
+  },
+  {
+   "fieldname": "generation_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Generation Key",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
   },
   {
    "fieldname": "column_break_uwgo",
@@ -152,26 +162,15 @@
    "read_only": 1
   },
   {
-   "fieldname": "answer_by",
-   "fieldtype": "Link",
-   "label": "Answer By",
-   "options": "User"
+   "fieldname": "execution_column",
+   "fieldtype": "Column Break"
   },
   {
-   "fieldname": "section_break_fewk",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "assigned_user",
-   "fieldtype": "Link",
-   "label": "Assigned User",
-   "options": "User",
-   "read_only": 1
-  },
-  {
-   "fieldname": "assignment_type",
-   "fieldtype": "Data",
-   "label": "Assignment Type",
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nIn Progress\nCompleted\nExpired\nAuto Closed\nAuto Closed - Incomplete\nMissed",
    "read_only": 1
   },
   {
@@ -182,71 +181,17 @@
    "read_only": 1
   },
   {
-   "fieldname": "section_break_rmiw",
-   "fieldtype": "Section Break"
-  },
-  {
-   "description": "The actual date and time when work on this checklist started",
-   "fieldname": "started_at",
-   "fieldtype": "Datetime",
-   "label": "Started At",
-   "read_only": 1
-  },
-  {
-   "description": "The actual date and time when this checklist was completed",
-   "fieldname": "completed_at",
-   "fieldtype": "Datetime",
-   "label": "Completed At",
-   "read_only": 1
-  },
-  {
-   "description": "Shows how many minutes the checklist is overdue after the deadline.",
-   "fieldname": "delay_minutes",
-   "fieldtype": "Int",
-   "label": "Delay Minutes",
-   "read_only": 1
-  },
-  {
-   "description": "Shows whether the checklist is on time, close to deadline, overdue, or escalated",
-   "fieldname": "time_status",
-   "fieldtype": "Select",
-   "label": "Time Status",
-   "options": "On Time\nDue Soon\nOverdue\nEscalated",
-   "read_only": 1
-  },
-  {
-   "description": "The planned date and time when this checklist should start",
-   "fieldname": "scheduled_start_at",
-   "fieldtype": "Datetime",
-   "label": "Scheduled Start At",
-   "read_only": 1
-  },
-  {
-   "description": "The date and time by which this checklist must be completed",
-   "fieldname": "deadline_at",
-   "fieldtype": "Datetime",
-   "label": "Deadline At",
-   "read_only": 1
-  },
-  {
-   "fieldname": "column_break_alua",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "source_due_date",
-   "fieldtype": "Date",
-   "hidden": 1,
-   "label": "Source Due Date",
-   "read_only": 1
-  },
-  {
-   "fieldname": "generation_key",
+   "fieldname": "assignment_type",
    "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Generation Key",
-   "no_copy": 1,
-   "read_only": 1,
-   "unique": 1
+   "label": "Assignment Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assigned_user",
+   "fieldtype": "Link",
+   "label": "Assigned User",
+   "options": "User",
+   "read_only": 1
   },
   {
    "fieldname": "taken_by",
@@ -256,9 +201,27 @@
    "read_only": 1
   },
   {
+   "fieldname": "answer_by",
+   "fieldtype": "Link",
+   "label": "Answer By",
+   "options": "User"
+  },
+  {
+   "fieldname": "section_break_fewk",
+   "fieldtype": "Section Break",
+   "label": "Answers"
+  },
+  {
+   "fieldname": "answer",
+   "fieldtype": "Table",
+   "label": "Answer",
+   "options": "Checklist Answer Question"
+  },
+  {
    "fieldname": "worker_check_section",
    "fieldtype": "Section Break",
-   "label": "Worker Check"
+   "label": "Worker Check",
+   "depends_on": "enable_worker_check"
   },
   {
    "default": "0",
@@ -305,7 +268,8 @@
   {
    "fieldname": "worker_summary_section",
    "fieldtype": "Section Break",
-   "label": "Worker Summary"
+   "label": "Worker Summary",
+   "depends_on": "enable_worker_check"
   },
   {
    "fieldname": "present_worker_count",
@@ -336,6 +300,88 @@
    "fieldtype": "Select",
    "label": "Staffing Requirement",
    "options": "Not Set\nMet\nShort",
+   "read_only": 1
+  },
+  {
+   "fieldname": "quality_review_tab",
+   "fieldtype": "Tab Break",
+   "depends_on": "eval:doc.docstatus === 1 && doc.qc_review_enabled",
+   "label": "Quality Review"
+  },
+  {
+   "fieldname": "qc_section",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.docstatus === 1 && doc.qc_review_enabled"
+  },
+  {
+   "fieldname": "qc_review_enabled",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Quality Review Enabled",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "qc_review_html",
+   "fieldtype": "HTML",
+   "label": "Quality Reviews",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "timing_audit_tab",
+   "fieldtype": "Tab Break",
+   "label": "Timing & Audit"
+  },
+  {
+   "fieldname": "section_break_rmiw",
+   "fieldtype": "Section Break",
+   "label": "Scheduled and Actual Timing"
+  },
+  {
+   "description": "The planned date and time when this checklist should start",
+   "fieldname": "scheduled_start_at",
+   "fieldtype": "Datetime",
+   "label": "Scheduled Start At",
+   "read_only": 1
+  },
+  {
+   "description": "The date and time by which this checklist must be completed",
+   "fieldname": "deadline_at",
+   "fieldtype": "Datetime",
+   "label": "Deadline At",
+   "read_only": 1
+  },
+  {
+   "description": "Shows whether the checklist is on time, close to deadline, overdue, or escalated",
+   "fieldname": "time_status",
+   "fieldtype": "Select",
+   "label": "Time Status",
+   "options": "On Time\nDue Soon\nOverdue\nEscalated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_alua",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The actual date and time when work on this checklist started",
+   "fieldname": "started_at",
+   "fieldtype": "Datetime",
+   "label": "Started At",
+   "read_only": 1
+  },
+  {
+   "description": "The actual date and time when this checklist was completed",
+   "fieldname": "completed_at",
+   "fieldtype": "Datetime",
+   "label": "Completed At",
+   "read_only": 1
+  },
+  {
+   "description": "Shows how many minutes the checklist is overdue after the deadline.",
+   "fieldname": "delay_minutes",
+   "fieldtype": "Int",
+   "label": "Delay Minutes",
    "read_only": 1
   },
   {
@@ -421,6 +467,16 @@
    "fieldtype": "Small Text",
    "label": "Incomplete Items At Production Start",
    "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Checklist Answer",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
   }
  ],
  "grid_page_length": 50,
@@ -461,6 +517,16 @@
   {
    "read": 1,
    "role": "Employee"
+  },
+  {
+   "read": 1,
+   "print": 1,
+   "role": "Quality Manager"
+  },
+  {
+   "read": 1,
+   "print": 1,
+   "role": "QC User"
   }
  ],
  "row_format": "Dynamic",

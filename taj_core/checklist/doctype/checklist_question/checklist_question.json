@@ -9,6 +9,7 @@
   "question",
   "type",
   "is_required",
+  "qc_only",
   "quick_pass_allowed",
   "classification_section",
   "question_group",
@@ -271,6 +272,13 @@
    "fieldtype": "Small Text",
    "label": "Issue Type Options",
    "description": "One issue type per line. The inspector selects one issue type when the check fails."
+  },
+  {
+   "fieldname": "qc_only",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Quality Review Only",
+   "description": "The operator skips this question. Quality records its result after completion."
   }
  ],
  "grid_page_length": 50,

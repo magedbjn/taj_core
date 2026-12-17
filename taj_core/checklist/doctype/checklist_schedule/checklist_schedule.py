@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, nowdate
 
+from taj_core.checklist.permissions import is_enabled_execution_member
 from taj_core.checklist.rules import calculate_schedule_due_date, normalize_schedule_weeks
 
 
@@ -78,6 +79,12 @@ class ChecklistSchedule(Document):
 
         if self.assignment_type == "Specific User" and not self.assigned_user:
             frappe.throw(_("Assigned User is required when Assignment Type is Specific User."))
+        if (
+            self.get("execution_user_group")
+            and self.assignment_type == "Specific User"
+            and not is_enabled_execution_member(self.execution_user_group, self.assigned_user)
+        ):
+            frappe.throw(_("Assigned User must be an active member of the execution group."))
 
     def _validate_recurrence(self):
         schedule_type = (self.schedule_type or "Manual").strip()

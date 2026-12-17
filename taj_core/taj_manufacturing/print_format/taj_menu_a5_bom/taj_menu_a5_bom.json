@@ -1,0 +1,21 @@
+{
+ "doctype": "Print Format",
+ "name": "TAJ Menu A5 BOM",
+ "module": "Taj Manufacturing",
+ "standard": "Yes",
+ "doc_type": "BOM",
+ "print_format_for": "DocType",
+ "print_format_type": "Jinja",
+ "custom_format": 1,
+ "disabled": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "margin_top": 0,
+ "margin_bottom": 0,
+ "margin_left": 0,
+ "margin_right": 0,
+ "page_number": "Hide",
+ "pdf_generator": "wkhtmltopdf",
+ "html": "{% set menu = get_menu_a5_context(doc) %}\n<style>{% include \"taj_core/templates/print_formats/menu_a5.css\" %}</style>\n{% include \"taj_core/templates/print_formats/menu_a5.html\" %}"
+}

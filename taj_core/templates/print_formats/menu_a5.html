@@ -1,0 +1,317 @@
+{% macro clean_number(value) -%}
+    {%- if value is not none and value != "" -%}
+        {%- set n = value|float -%}
+        {%- if n == (n|int) -%}
+            {{ "{:,}".format(n|int) }}
+        {%- else -%}
+            {%- set formatted = "{:,.3f}".format(n) -%}
+            {{ formatted.rstrip("0").rstrip(".") }}
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro fit_class(text) -%}
+    {% set l = (text or "")|length %}
+    {% if l > 68 %}
+        fit-6
+    {% elif l > 54 %}
+        fit-65
+    {% elif l > 44 %}
+        fit-7
+    {% elif l > 34 %}
+        fit-75
+    {% else %}
+        fit-8
+    {% endif %}
+{%- endmacro %}
+
+{% macro room_temp_icon() %}
+<svg viewBox="0 0 64 64" class="instruction-icon-svg" aria-hidden="true">
+    <circle cx="25" cy="47" r="10" fill="none" stroke="#000" stroke-width="4"/>
+    <path d="M25 47 V15" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+    <rect x="19" y="7" width="12" height="36" rx="6" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M39 18 H55" stroke="#000" stroke-width="3"/>
+    <path d="M39 27 H51" stroke="#000" stroke-width="3"/>
+    <path d="M39 36 H55" stroke="#000" stroke-width="3"/>
+</svg>
+{% endmacro %}
+
+{% macro no_sun_icon() %}
+<svg viewBox="0 0 64 64" class="instruction-icon-svg" aria-hidden="true">
+    <circle cx="32" cy="32" r="11" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M32 5 V14 M32 50 V59 M5 32 H14 M50 32 H59 M13 13 L20 20 M44 44 L51 51 M51 13 L44 20 M20 44 L13 51" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    <path d="M9 9 L55 55" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+</svg>
+{% endmacro %}
+
+{% macro heating_bag_icon() %}
+<svg viewBox="0 0 64 64" class="instruction-icon-svg" aria-hidden="true">
+    <path d="M15 10 H49 L53 56 H11 Z" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M16 18 H48" stroke="#000" stroke-width="3"/>
+    <path d="M24 46 C18 40 30 36 24 30" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 46 C28 40 40 36 34 30" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    <path d="M44 46 C38 40 50 36 44 30" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+</svg>
+{% endmacro %}
+
+{% macro water_icon() %}
+<svg viewBox="0 0 64 64" class="instruction-icon-svg" aria-hidden="true">
+    <path d="M32 7 C32 7 16 28 16 39 C16 49 23 56 32 56 C41 56 48 49 48 39 C48 28 32 7 32 7 Z" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M24 40 C25 46 28 49 34 49" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+</svg>
+{% endmacro %}
+
+{% macro clock_icon() %}
+<svg viewBox="0 0 64 64" class="instruction-icon-svg" aria-hidden="true">
+    <circle cx="32" cy="34" r="24" fill="none" stroke="#000" stroke-width="3"/>
+    <path d="M32 34 V20" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 34 L43 40" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+    <path d="M23 5 H41" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 5 V10" stroke="#000" stroke-width="4"/>
+</svg>
+{% endmacro %}
+
+{% macro allergy_icon() %}
+<svg viewBox="0 0 64 64" class="instruction-icon-svg" aria-hidden="true">
+    <path d="M32 7 L59 55 H5 Z" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M32 22 V39" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="32" cy="47" r="3" fill="#000"/>
+</svg>
+{% endmacro %}
+
+{% macro render_menu() %}
+{% set sections = [
+    ("breakfast", "Breakfast", "الفطور"),
+    ("lunch", "Lunch", "الغداء"),
+    ("dinner", "Dinner", "العشاء"),
+    ("accessories", "Accessories", "الملحقات")
+] %}
+
+
+{% set company_logo = menu.company_logo %}
+{% set final_item_name_en = menu.item_name %}
+{% set final_item_name_ar = menu.item_name_arabic %}
+
+<div class="menu-copy">
+    <div class="menu-inner {% if footer %}has-letter-footer{% endif %}">
+
+        <div class="brand-header">
+            <div class="brand-logo-cell">
+                {% if letter_head %}
+                    <div class="embedded-letter-head">{{ letter_head }}</div>
+                {% elif company_logo %}
+                    <div class="company-logo">
+                        <img src="{{ (company_logo)|e }}" alt="Company logo">
+                    </div>
+                {% endif %}
+            </div>
+            <div class="brand-mre-cell">
+                <div class="mre-logo">MRE</div>
+            </div>
+        </div>
+
+        <div class="menu-title" style="table-layout: fixed; direction: ltr;">
+            <span dir="ltr" style="width: 38% !important; text-align: left; vertical-align: middle; overflow-wrap: break-word; word-wrap: break-word;">{{ (final_item_name_en)|e }}</span>
+            <span dir="ltr" style="width: 24% !important; text-align: center !important; vertical-align: middle; overflow-wrap: break-word; word-wrap: break-word;">{{ (menu.production_item)|e }}</span>
+            <span class="ar" dir="rtl" style="width: 38% !important; text-align: right; vertical-align: middle; overflow-wrap: break-word; word-wrap: break-word;">{{ (final_item_name_ar or "حصة غذائية")|e }}</span>
+        </div>
+
+        <table class="menu-table">
+            <colgroup>
+                <col class="col-item-en">
+                <col class="col-item-ar">
+                <col class="col-qty">
+                <col class="col-weight">
+                <col class="col-calories">
+            </colgroup>
+            <thead>
+                <tr class="header-ar">
+                    <th colspan="2">نوع الوجبة</th>
+                    <th>الكمية</th>
+                    <th>الوزن (جم)</th>
+                    <th>السعرات الحرارية</th>
+                </tr>
+                <tr class="header-en">
+                    <th colspan="2">Meal Type</th>
+                    <th>Qty</th>
+                    <th>Weight (g)</th>
+                    <th>Calories (kcal)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set grand = namespace(weight=0, calories=0, missing_calories=false, missing_weight=false) %}
+                {% for section_key, section_en, section_ar in sections %}
+                    {% set section_total = namespace(weight=0, calories=0, missing_calories=false, missing_weight=false, found=false) %}
+
+                    {% for row in menu.rows %}
+                        {% if (row.operation or "")|lower == section_key %}
+                            {% set section_total.found = true %}
+                            {% set qty = (row.qty or 0)|float %}
+                            {% set item_weight = row.weight %}
+                            {% if item_weight is none %}{% set section_total.missing_weight = true %}{% else %}{% set section_total.weight = section_total.weight + (item_weight|float * qty) %}{% endif %}
+                            {% set item_calories = row.calories %}
+                            {% if item_calories is none %}
+                                {% set section_total.missing_calories = true %}
+                            {% else %}
+                                {% set section_total.calories = section_total.calories + (item_calories|float * qty) %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if section_total.found %}
+                        {% set grand.weight = grand.weight + section_total.weight %}{% if section_total.missing_weight %}{% set grand.missing_weight = true %}{% endif %}
+                        {% set grand.calories = grand.calories + section_total.calories %}
+                        {% if section_total.missing_calories %}
+                            {% set grand.missing_calories = true %}
+                        {% endif %}
+
+                        <tr class="meal-section">
+                            <td>{{ section_en }}</td>
+                            <td class="ar">{{ section_ar }}</td>
+                            <td class="num">1</td>
+                            <td class="num">{% if section_total.missing_weight %}&mdash;{% else %}{{ clean_number(section_total.weight) if section_total.weight != 0 else "" }}{% endif %}</td>
+                            <td class="num calories">
+                                {% if section_total.missing_calories %}&mdash;{% elif section_total.calories != 0 %}{{ clean_number(section_total.calories) }}{% endif %}
+                            </td>
+                        </tr>
+
+                        {% for row in menu.rows %}
+                            {% if (row.operation or "")|lower == section_key %}
+                                {% set item_doc_name_en = row.item_name or row.item_code or "" %}
+                                {% set item_doc_name_ar = row.item_name_arabic or "" %}
+                                {% set item_weight = row.weight %}
+                                {% set item_calories_per_unit = row.calories %}
+
+                                <tr class="item-row">
+                                    <td class="item-en">
+                                        <div class="shrink-cell {{ fit_class(item_doc_name_en)|trim }}">{{ (item_doc_name_en)|e }}</div>
+                                    </td>
+                                    <td class="item-ar ar">
+                                        <div class="shrink-cell {{ fit_class(item_doc_name_ar)|trim }}">{{ (item_doc_name_ar)|e }}</div>
+                                    </td>
+                                    <td class="num">{{ clean_number(row.qty) }}</td>
+                                    <td class="num">
+                                        {% if item_weight is not none %}
+                                            {{ clean_number((item_weight|float) * ((row.qty or 0)|float)) }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="num calories">
+                                        {% if item_calories_per_unit is not none %}
+                                            {% set calculated_calories = ((row.qty or 0)|float) * (item_calories_per_unit|float) %}
+                                            {% if calculated_calories != 0 %}{{ clean_number(calculated_calories) }}{% endif %}
+                                        {% else %}
+                                            &mdash;
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                {% endfor %}
+
+                <tr class="grand-total">
+                    <td>Grand Total</td>
+                    <td class="ar">الإجمالي</td>
+                    <td></td>
+                    <td class="num">{% if grand.missing_weight %}&mdash;{% else %}{{ clean_number(grand.weight) if grand.weight != 0 else "" }}{% endif %}</td>
+                    <td class="num calories">{% if grand.missing_calories %}&mdash;{% elif grand.calories != 0 %}{{ clean_number(grand.calories) }}{% endif %}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="instructions-block">
+            <div class="instruction-section">
+                <div class="instruction-section-title">
+                    <span>General Instructions</span>
+                    <span class="ar">التعليمات العامة</span>
+                </div>
+                <table class="general-instructions-table" style="width: 100%; table-layout: fixed; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; border: 0; direction: ltr;">
+                    <colgroup>
+                        <col style="width: 8mm;">
+                        <col>
+                        <col style="width: 36mm;">
+                        <col>
+                        <col style="width: 8mm;">
+                    </colgroup>
+                    <tbody>
+                        <tr>
+                            <td class="instruction-icon icon-en" style="border: 0; padding: 0 0.8mm 0.15mm 0;">{{ room_temp_icon() }}</td>
+                            <td class="instruction-en" style="border: 0; padding: 0 0.8mm 0.15mm 0;">Keep under dry room temperature.</td>
+                            <td rowspan="2" class="expiry-date" style="border: 0; padding: 0; vertical-align: middle !important; text-align: center !important; color: #c00000 !important; background: #fff !important; font-weight: bold; line-height: 1.1; white-space: nowrap; direction: ltr; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                                {% if menu.expiry_text %}
+<div style="font-size: 7.5pt !important; color: #c00000 !important; font-weight: bold;">Expiry Date <span dir="rtl" style="color: #c00000 !important;">تاريخ الانتهاء</span></div>
+                                <div dir="ltr" style="font-size: 12pt !important; color: #c00000 !important; font-weight: bold; margin-top: 0.5mm;">{{ menu.expiry_text|e }}</div>
+                            {% endif %}
+</td>
+                            <td class="instruction-ar ar" style="border: 0; padding: 0 0 0.15mm 0.8mm;">تحفظ تحت درجة حرارة الغرفة الجافة.</td>
+                            <td class="instruction-icon icon-ar" style="border: 0; padding: 0 0 0.15mm 0.8mm;">{{ room_temp_icon() }}</td>
+                        </tr>
+                        <tr>
+                            <td class="instruction-icon icon-en" style="border: 0; padding: 0.15mm 0.8mm 0 0;">{{ no_sun_icon() }}</td>
+                            <td class="instruction-en" style="border: 0; padding: 0.15mm 0.8mm 0 0;">Keep out of direct sunlight.</td>
+                            <td class="instruction-ar ar" style="border: 0; padding: 0.15mm 0 0 0.8mm;">تحفظ بعيدًا عن أشعة الشمس المباشرة.</td>
+                            <td class="instruction-icon icon-ar" style="border: 0; padding: 0.15mm 0 0 0.8mm;">{{ no_sun_icon() }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="instruction-section heating-section">
+                <div class="instruction-section-title">
+                    <span>Heating Instructions</span>
+                    <span class="ar">تعليمات التسخين</span>
+                </div>
+                <div class="instruction-row heating-row">
+                    <div class="instruction-icon icon-en">{{ heating_bag_icon() }}</div>
+                    <div class="instruction-en"><strong>1.</strong> Place the meal package in the transparent multi-use heating bag horizontally.</div>
+                    <div class="instruction-ar ar"><strong>1.</strong> ضع عبوة الوجبة داخل كيس التسخين الشفاف متعدد الاستخدام المرفق بشكل أفقي.</div>
+                    <div class="instruction-icon icon-ar">{{ heating_bag_icon() }}</div>
+                </div>
+                <div class="instruction-row heating-row">
+                    <div class="instruction-icon icon-en">{{ water_icon() }}</div>
+                    <div class="instruction-en"><strong>2.</strong> Pour half a cup of water into the heating bag, close the bag from the top, gently shake the bag several times and wait.</div>
+                    <div class="instruction-ar ar"><strong>2.</strong> اسكب نصف كوب ماء داخل كيس التسخين، وأغلق الكيس من الأعلى ثم قم برج الكيس بلطف عدة مرات وانتظر.</div>
+                    <div class="instruction-icon icon-ar">{{ water_icon() }}</div>
+                </div>
+                <div class="instruction-row heating-row">
+                    <div class="instruction-icon icon-en">{{ clock_icon() }}</div>
+                    <div class="instruction-en"><strong>3.</strong> The reaction will start in 1-2 minutes. Your meal will become warm after 10 minutes and ready to eat.</div>
+                    <div class="instruction-ar ar"><strong>3.</strong> سيبدأ التفاعل خلال 1-2 دقيقة. ستصبح الوجبة دافئة بعد عشر دقائق وجاهزة للأكل.</div>
+                    <div class="instruction-icon icon-ar">{{ clock_icon() }}</div>
+                </div>
+            </div>
+
+            <div class="instruction-section allergy-section">
+                <div class="instruction-section-title">
+                    <span>Allergy Information</span>
+                    <span class="ar">معلومات الحساسية</span>
+                </div>
+                <div class="instruction-row">
+                    <div class="instruction-icon icon-en">{{ allergy_icon() }}</div>
+                    <div class="instruction-en">
+                        <div>Manufactured in a facility that also processes products containing gluten, nuts, mustard, celery, soy, eggs, milk, crustaceans, and molluscs.</div>
+                    </div>
+                    <div class="instruction-ar ar">
+                        <div>التصنيع في المنشأة يقوم بمعالجة منتجات الجلوتين والمكسرات والخردل و الكرفس و الصويا و البيض و الحليب والقشريات والرخويات.</div>
+                    </div>
+                    <div class="instruction-icon icon-ar">{{ allergy_icon() }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="production-note">
+            أُنتج بواسطة <strong>مصنع تاج الطعام للوجبات الجاهزة</strong>، منطقة مكة المكرمة - المدينة الصناعية الثانية بجدة - شارع رقم 16
+        </div>
+
+        {% if footer %}
+            <div class="embedded-letter-footer">{{ footer }}</div>
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}
+
+
+
+<div class="a5-sheet">
+    {{ render_menu() }}
+</div>

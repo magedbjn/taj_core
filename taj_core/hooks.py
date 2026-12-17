@@ -5,7 +5,22 @@ app_description = "Core Customizations and common utilities for Taj ERPNext impl
 app_email = "m.bajandooh@tajff.sa"
 app_license = "mit"
 
+app_logo_url = "/assets/taj_core/images/taj-core-logo.png"
+app_home = "/desk/taj"
+
+add_to_apps_screen = [
+    {
+        "name": app_name,
+        "title": app_title,
+        "logo": app_logo_url,
+        "route": app_home,
+        "sequence_id": 10,
+    }
+]
+
 required_apps = ["erpnext", "hrms"]
+
+fixtures = [{"dt": "Role", "filters": [["name", "=", "Checklist Department Reassign"]]}]
 
 app_include_js = [
     "/assets/taj_core/js/item_uom.js",
@@ -15,16 +30,18 @@ app_include_js = [
 doctype_js = {
     "Material Request": "public/js/material_request.js",
     "Purchase Order": "public/js/purchase_order.js",
-    "BOM": "public/js/bom.js",
+    "Item": "public/js/nutrition_facts_navigation.js",
+    "BOM": ["public/js/bom.js", "public/js/nutrition_facts_navigation.js", "public/js/menu_a5.js"],
     "Production Plan": "public/js/production_plan.js",
-    "Work Order": "public/js/work_order.js",
-    "Job Card": "public/js/job_card.js",
+    "Work Order": ["public/js/work_order.js", "public/js/menu_a5.js"],
+    "Job Card": ["public/js/job_card.js", "public/js/nutrition_facts_navigation.js"],
     "Leave Encashment": "public/js/leave_encashment.js",
 }
 
 permission_query_conditions = {
     "Checklist Answer": "taj_core.checklist.permissions.checklist_answer_query_conditions",
     "Checklist Action": "taj_core.checklist.permissions.checklist_action_query_conditions",
+    "Checklist QC Review": "taj_core.checklist.permissions.checklist_qc_review_query_conditions",
     "Employee Document Template":
         "taj_core.peopleops.doctype.employee_document_template.employee_document_template.get_permission_query_conditions",
     "Employee Letter Request":
@@ -34,6 +51,7 @@ permission_query_conditions = {
 has_permission = {
     "Checklist Answer": "taj_core.checklist.permissions.checklist_answer_has_permission",
     "Checklist Action": "taj_core.checklist.permissions.checklist_action_has_permission",
+    "Checklist QC Review": "taj_core.checklist.permissions.checklist_qc_review_has_permission",
      "Employee Document Template":
         "taj_core.peopleops.doctype.employee_document_template.employee_document_template.has_permission",
     "Employee Letter Request":
@@ -165,7 +183,75 @@ doc_events = {
 
 
 
+# Taj brand-specific BOM requirements: additive hooks (v16).
+from taj_core.brand.registration import register_hooks as _taj_register_brand_hooks
+_taj_register_brand_hooks(doc_events, override_whitelisted_methods)
+
+# v16 additive Pick List behavior: native controller + Taj Brand mixin.
+extend_doctype_class = {
+    "Pick List": ["taj_core.brand.pick_list.BrandAwarePickList"],
+}
+
+
 before_migrate = "taj_core.checklist.schedule_migration.before_migrate"
-after_migrate = "taj_core.checklist.schedule_migration.after_migrate"
-after_install = "taj_core.install.after_install"
+after_migrate = [
+    "taj_core.checklist.schedule_migration.after_migrate",
+    "taj_core.brand.setup.apply",
+]
+after_install = [
+    "taj_core.install.after_install",
+    "taj_core.brand.setup.apply",
+]
 before_uninstall = "taj_core.uninstall.before_uninstall"
+
+# BEGIN TAJ QC QUALITY MEETING ATTENDEES V16
+# Native app-level script, scoped to Quality Meeting (not a Client Script record).
+doctype_js["Quality Meeting"] = "public/js/quality_meeting.js"
+# Enforce uniqueness and refresh names on the server, including API saves.
+doc_events.setdefault("Quality Meeting", {})["validate"] = (
+    "taj_core.qc.quality_meeting.validate_attendees"
+)
+# END TAJ QC QUALITY MEETING ATTENDEES V16
+
+# BEGIN TAJ_NUTRITION_AUTO_V2
+jinja = {
+    "methods": [
+        "taj_core.qc.nutrition_label_service.get_public_print_context",
+        "frappe.utils.print_format_generator.get_qr_code",
+        "taj_core.checklist.print_context.get_checklist_audit_reviews",
+        "taj_core.taj_manufacturing.printing.menu_a5.get_menu_a5_context",
+    ]
+}
+# END TAJ_NUTRITION_AUTO_V2
+
+
+
+# BEGIN TAJ_PICK_LIST_RECEIVING_V03
+# Additive Pick List QR button; preserves all pre-existing hooks.
+_taj_receiving_js = "public/js/pick_list_receiving_qr.js"
+_taj_receiving_existing = doctype_js.get("Pick List")
+if isinstance(_taj_receiving_existing, list):
+    if _taj_receiving_js not in _taj_receiving_existing:
+        _taj_receiving_existing.append(_taj_receiving_js)
+elif isinstance(_taj_receiving_existing, str):
+    if _taj_receiving_existing != _taj_receiving_js:
+        doctype_js["Pick List"] = [_taj_receiving_existing, _taj_receiving_js]
+else:
+    doctype_js["Pick List"] = _taj_receiving_js
+# END TAJ_PICK_LIST_RECEIVING_V03
+
+
+# TAJ PURCHASE BRAND V16 LOCAL FIX
+# Additive only: preserve all existing hooks, including local Pick List work.
+for _taj_purchase_dt in ("Purchase Order", "Purchase Receipt", "Purchase Invoice", "Supplier Quotation"):
+    _taj_purchase_mixin = "taj_core.brand.purchase_brand_v16.PurchaseBrandMixin"
+    _taj_mixins = extend_doctype_class.setdefault(_taj_purchase_dt, [])
+    if _taj_purchase_mixin not in _taj_mixins:
+        _taj_mixins.append(_taj_purchase_mixin)
+    _taj_purchase_js = "public/js/purchase_brand_v16.js"
+    _taj_scripts = doctype_js.get(_taj_purchase_dt, [])
+    if isinstance(_taj_scripts, str):
+        _taj_scripts = [_taj_scripts]
+    if _taj_purchase_js not in _taj_scripts:
+        _taj_scripts = [*_taj_scripts, _taj_purchase_js]
+    doctype_js[_taj_purchase_dt] = _taj_scripts
