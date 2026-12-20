@@ -552,6 +552,18 @@ class CateringProductionPlan(Document):
             "a Material Request."
         )
 
+    def _lock_for_purchase(self):
+        """Serialize purchase creation for the same saved plan."""
+        self.check_permission("write")
+        rows = frappe.db.sql(
+            "SELECT name FROM `tabCatering Production Plan` WHERE name=%s FOR UPDATE",
+            (self.name,),
+        )
+        if not rows:
+            frappe.throw("Production Plan no longer exists.")
+        self.reload()
+        self.check_permission("write")
+
     @frappe.whitelist()
     def create_material_request(self):
         """
@@ -567,6 +579,8 @@ class CateringProductionPlan(Document):
                 "a Material Request."
             )
 
+        self._lock_for_purchase()
+
         if self.calculation_status not in {
             "Calculated",
             "Reviewed",
@@ -581,6 +595,7 @@ class CateringProductionPlan(Document):
         )
 
         if existing:
+            frappe.get_doc("Material Request", existing).check_permission("read")
             return {
                 "material_request":
                     existing,

@@ -392,6 +392,11 @@ def create_consolidated_material_request(
             plan_names
         )
 
+    if not isinstance(plan_names, list) or any(
+        not isinstance(name, str) or not name.strip() for name in plan_names
+    ):
+        frappe.throw("Select valid Production Plan names.")
+
     names = []
 
     for name in (
@@ -416,6 +421,12 @@ def create_consolidated_material_request(
         )
         for name in names
     ]
+
+    # Lock in deterministic order, shared with individual purchase creation.
+    for plan in plans:
+        plan.check_permission("write")
+    for plan in sorted(plans, key=lambda doc: doc.name):
+        plan._lock_for_purchase()
 
     existing = []
 
@@ -454,6 +465,7 @@ def create_consolidated_material_request(
             and len(active_names)
             == 1
         ):
+            frappe.get_doc("Material Request", next(iter(active_names))).check_permission("read")
             return {
                 "material_request":
                     next(
