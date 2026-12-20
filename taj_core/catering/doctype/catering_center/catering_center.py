@@ -1,9 +1,12 @@
+import re
 import frappe
 from frappe.model.document import Document
 from frappe.utils import flt
 
 class CateringCenter(Document):
     def validate(self):
+        if self.center_color and not re.fullmatch(r"#[0-9a-fA-F]{6}", self.center_color):
+            frappe.throw("Center Color must be a six-digit hex color.")
         self._validate_clients()
         self._validate_buffets()
         self._validate_adjustments()

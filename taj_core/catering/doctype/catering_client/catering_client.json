@@ -9,6 +9,7 @@
  "field_order": [
   "client_name",
   "client_name_arabic",
+  "billing_customer",
   "disabled",
   "notes"
  ],
@@ -26,6 +27,13 @@
    "fieldtype": "Data",
    "label": "Client Name Arabic",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "billing_customer",
+   "fieldtype": "Link",
+   "label": "Billing Customer",
+   "options": "Customer",
+   "description": "Optional ERPNext customer responsible for billing this beneficiary."
   },
   {
    "fieldname": "disabled",

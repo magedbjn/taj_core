@@ -1,38 +1,11 @@
-import frappe
+"""Retired destructive Catering V7 cleanup. Preserve legacy records and schema.
 
-
-FIELDS = [
-    "output_for_qty",
-    "output_for_uom",
-    "align_driver_to_rounded_output",
-    "default_buffet_qty",
-    "operations",
-]
+Do not remove legacy tables, columns or print formats until a verified
+migration and explicit retirement decision exist. Previously applied patches
+cannot restore deleted data.
+"""
 
 
 def execute():
-    doctype = "Catering Dish"
-
-    if not frappe.db.table_exists(
-        doctype
-    ):
-        return
-
-    columns = {
-        row[0]
-        for row in frappe.db.sql(
-            "SHOW COLUMNS "
-            "FROM `tabCatering Dish`"
-        )
-    }
-
-    for fieldname in FIELDS:
-        if fieldname not in columns:
-            continue
-
-        frappe.db.sql_ddl(
-            "ALTER TABLE `tabCatering Dish` "
-            f"DROP COLUMN `{fieldname}`"
-        )
-
-    frappe.clear_cache()
+    # Keep the patch identity for compatibility with existing Patch Logs.
+    return

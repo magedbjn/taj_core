@@ -32,8 +32,10 @@
   {
    "fieldname": "sort_order",
    "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "Sort Order"
+   "in_list_view": 0,
+   "label": "Sort Order",
+   "hidden": 1,
+   "reqd": 0
   }
  ],
  "grid_page_length": 50,
