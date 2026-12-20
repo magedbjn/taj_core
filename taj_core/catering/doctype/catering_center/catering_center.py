@@ -7,10 +7,23 @@ class CateringCenter(Document):
     def validate(self):
         if self.center_color and not re.fullmatch(r"#[0-9a-fA-F]{6}", self.center_color):
             frappe.throw("Center Color must be a six-digit hex color.")
-        self._validate_clients()
-        self._validate_buffets()
-        self._validate_adjustments()
-        self._validate_location_splits()
+        from taj_core.catering.services.linked_demand import (
+            uses_linked_demand,
+        )
+        from taj_core.catering.services.center_validation import (
+            validate_linked_center,
+        )
+
+        if uses_linked_demand(self):
+            try:
+                validate_linked_center(self)
+            except ValueError as exc:
+                frappe.throw(str(exc))
+        else:
+            self._validate_clients()
+            self._validate_buffets()
+            self._validate_adjustments()
+            self._validate_location_splits()
         self.total_base_persons = sum(flt(r.base_persons) for r in (self.clients or []))
         self.total_buffet_persons = sum(flt(r.base_persons) for r in (self.buffets or []))
         if self.buffets and abs(flt(self.total_base_persons) - flt(self.total_buffet_persons)) > 0.0001:
