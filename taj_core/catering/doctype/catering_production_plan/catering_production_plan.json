@@ -16,6 +16,7 @@
   "service_period",
   "meal_type",
   "person_qty",
+  "demand_mode",
   "calculation_status",
   "calculated_on",
   "material_request",
@@ -24,7 +25,9 @@
   "results_tab",
   "items",
   "notes_tab",
-  "notes"
+  "notes",
+  "distribution_section",
+  "distribution_details"
  ],
  "fields": [
   {
@@ -142,6 +145,28 @@
    "label": "Season",
    "options": "Catering Season",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "demand_mode",
+   "fieldtype": "Select",
+   "label": "Demand Mode",
+   "options": "\nLegacy\nBeneficiary",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "distribution_section",
+   "fieldtype": "Section Break",
+   "label": "Distribution Details",
+   "depends_on": "eval:doc.demand_mode=='Beneficiary'"
+  },
+  {
+   "fieldname": "distribution_details",
+   "fieldtype": "Table",
+   "label": "Distribution Details",
+   "options": "Catering Production Distribution",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "permissions": [

@@ -1,0 +1,70 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Production Distribution",
+ "module": "Catering",
+ "istable": 1,
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "production_group",
+  "client",
+  "buffet",
+  "location",
+  "raw_person_qty",
+  "person_qty"
+ ],
+ "fields": [
+  {
+   "fieldname": "production_group",
+   "fieldtype": "Data",
+   "label": "Production Group",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "options": "Catering Client",
+   "label": "Served Client",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "buffet",
+   "fieldtype": "Link",
+   "options": "Catering Buffet",
+   "label": "Buffet",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "options": "Catering Location",
+   "label": "Location",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "raw_person_qty",
+   "fieldtype": "Data",
+   "label": "Unrounded Persons",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "person_qty",
+   "fieldtype": "Int",
+   "label": "Persons",
+   "non_negative": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC"
+}
