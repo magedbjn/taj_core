@@ -27,7 +27,9 @@
   "notes_tab",
   "notes",
   "distribution_section",
-  "distribution_details"
+  "distribution_details",
+  "center_color_snapshot",
+  "center_name_snapshot"
  ],
  "fields": [
   {
@@ -166,6 +168,22 @@
    "label": "Distribution Details",
    "options": "Catering Production Distribution",
    "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "center_color_snapshot",
+   "fieldtype": "Data",
+   "label": "Center Color Snapshot",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "center_name_snapshot",
+   "fieldtype": "Data",
+   "label": "Center Name Snapshot",
+   "read_only": 1,
+   "hidden": 1,
    "no_copy": 1
   }
  ],

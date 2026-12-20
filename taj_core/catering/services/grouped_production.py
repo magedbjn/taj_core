@@ -1,3 +1,5 @@
+from taj_core.catering.services.grouping_guard import validate_grouped_adjustments
+
 from taj_core.catering.services.production_allocation import (
     build_production_allocation,
 )
@@ -11,6 +13,7 @@ def calculate_grouped_production(
     build_scopes,
     get_factors,
     calculate_menu,
+    dish_adjustments=None,
 ):
     """
     Calculate one menu per production group.
@@ -18,6 +21,8 @@ def calculate_grouped_production(
     No database writes. Distribution and production
     remain separate until the plan is persisted.
     """
+
+    validate_grouped_adjustments(dish_adjustments)
 
     allocation = build_production_allocation(demand)
 

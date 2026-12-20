@@ -11,7 +11,10 @@
   "buffet",
   "location",
   "raw_person_qty",
-  "person_qty"
+  "person_qty",
+  "client_name_snapshot",
+  "buffet_name_snapshot",
+  "location_name_snapshot"
  ],
  "fields": [
   {
@@ -62,6 +65,24 @@
    "non_negative": 1,
    "read_only": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "client_name_snapshot",
+   "fieldtype": "Data",
+   "label": "Served Client Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "buffet_name_snapshot",
+   "fieldtype": "Data",
+   "label": "Buffet Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "location_name_snapshot",
+   "fieldtype": "Data",
+   "label": "Location Name",
+   "read_only": 1
   }
  ],
  "permissions": [],
