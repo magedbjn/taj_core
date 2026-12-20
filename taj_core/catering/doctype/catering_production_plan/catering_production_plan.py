@@ -236,53 +236,70 @@ class CateringProductionPlan(Document):
             item_doc
         )
 
-        exact_factor = factors.get(
-            requested_uom
-        )
+        import math
 
-        if exact_factor:
-            return (
-                requested_uom,
-                exact_factor,
-            )
+        exact_factor = factors.get(requested_uom)
+        expected_factor = None
 
-        content_qty = flt(
-            pack_content_qty
-        )
+        if pack_content_qty or pack_content_uom:
+            content_qty = flt(pack_content_qty)
+            content_factor = factors.get(pack_content_uom)
 
-        if (
-            content_qty <= 0
-            or not pack_content_uom
-        ):
+            if (
+                not math.isfinite(content_qty)
+                or content_qty <= 0
+                or not content_factor
+                or not math.isfinite(content_factor)
+                or content_factor <= 0
+            ):
+                frappe.throw(
+                    f"Item {item_doc.name}: Invalid package conversion."
+                )
+
+            expected_factor = content_qty * content_factor
+
+            if (
+                not math.isfinite(expected_factor)
+                or expected_factor <= 0
+            ):
+                frappe.throw(
+                    f"Item {item_doc.name}: Invalid package factor."
+                )
+
+        if exact_factor is not None:
+            if (
+                not math.isfinite(exact_factor)
+                or exact_factor <= 0
+            ):
+                frappe.throw(
+                    f"Item {item_doc.name}: Invalid Item UOM factor."
+                )
+
+            if expected_factor is not None and not math.isclose(
+                exact_factor, expected_factor,
+                rel_tol=0, abs_tol=1e-7
+            ):
+                frappe.throw(
+                    f"Item {item_doc.name}: Purchase UOM "
+                    "does not match Catering package conversion."
+                )
+
+            return requested_uom, exact_factor
+
+        if expected_factor is None:
             frappe.throw(
-                f"Item {item_doc.name}: Catering Purchase UOM "
-                f"{requested_uom} is not configured on the Item, "
-                "and no package conversion is available."
+                f"Item {item_doc.name}: No valid package conversion."
             )
-
-        content_factor = factors.get(
-            pack_content_uom
-        )
-
-        if not content_factor:
-            frappe.throw(
-                f"Item {item_doc.name}: Package Content UOM "
-                f"{pack_content_uom} has no Item conversion."
-            )
-
-        expected_factor = (
-            content_qty
-            * content_factor
-        )
 
         candidates = [
             uom
-            for uom, factor
-            in factors.items()
-            if abs(
-                flt(factor)
-                - expected_factor
-            ) <= 0.0000001
+            for uom, factor in factors.items()
+            if math.isfinite(factor)
+            and factor > 0
+            and math.isclose(
+                factor, expected_factor,
+                rel_tol=0, abs_tol=1e-7
+            )
         ]
 
         purchase_uom = item_doc.get(

@@ -198,3 +198,54 @@ def test_material_request_uses_title_for_plan_tracking():
         == "Purchase"
     )
     assert "reference" not in args[1]
+
+
+def _guard_reject(uom, qty, content_uom):
+    try:
+        CateringProductionPlan._resolve_material_request_uom(
+            _item(), uom, qty, content_uom
+        )
+    except frappe.ValidationError:
+        return
+
+    raise AssertionError("Invalid conversion accepted")
+
+
+def test_purchase_guard_exact_match():
+    assert CateringProductionPlan._resolve_material_request_uom(
+        _item(), "Bag (40k)", 40, "Kg"
+    ) == ("Bag (40k)", 40)
+
+
+def test_purchase_guard_mismatch():
+    _guard_reject("Bag (40k)", 32, "Kg")
+
+
+def test_purchase_guard_negative():
+    _guard_reject("Bag", -40, "Kg")
+
+
+def test_purchase_guard_zero():
+    _guard_reject("Bag", 0, "Kg")
+
+
+def test_purchase_guard_unknown_uom():
+    _guard_reject("Bag", 40, "Unknown UOM")
+
+
+def test_purchase_guard_infinity():
+    _guard_reject("Bag", float("inf"), "Kg")
+
+
+def test_purchase_guard_nan():
+    _guard_reject("Bag", float("nan"), "Kg")
+
+
+def test_purchase_guard_missing_uom():
+    _guard_reject("Bag (40k)", 40, None)
+
+
+def test_purchase_guard_alias():
+    assert CateringProductionPlan._resolve_material_request_uom(
+        _item(), "Bag", 40, "Kg"
+    ) == ("Bag (40k)", 40)
