@@ -10,6 +10,7 @@
   "plan_tab",
   "plan_section",
   "naming_series",
+  "season",
   "center",
   "catering_menu",
   "service_period",
@@ -133,6 +134,13 @@
    "label": "Material Request",
    "options": "Material Request",
    "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "season",
+   "fieldtype": "Link",
+   "label": "Season",
+   "options": "Catering Season",
    "in_list_view": 1
   }
  ],
