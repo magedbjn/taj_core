@@ -38,6 +38,12 @@ class CateringProductionPlan(Document):
             self.meal_type,
         )
 
+        if demand.get("demand_mode") == "Beneficiary":
+            frappe.throw(
+                "Beneficiary production integration is pending. "
+                "Demand calculation is available for review only."
+            )
+
         person_qty = flt(
             demand.get("effective_persons")
         )

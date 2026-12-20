@@ -18,6 +18,7 @@
   "buffets",
   "adjustments_tab",
   "attendance_adjustments",
+  "distribution_policy",
   "location_splits",
   "summary_tab",
   "total_base_persons",
@@ -119,6 +120,14 @@
    "fieldname": "center_color",
    "fieldtype": "Color",
    "label": "Center Color"
+  },
+  {
+   "fieldname": "distribution_policy",
+   "fieldtype": "Select",
+   "label": "Distribution Policy",
+   "options": "Retain Unspecified\nExplicit Only",
+   "default": "Retain Unspecified",
+   "description": "Explicit Only serves only beneficiaries included in active location allocations."
   }
  ],
  "permissions": [

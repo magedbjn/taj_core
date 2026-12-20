@@ -14,13 +14,21 @@ def _number(value):
     return result
 
 
-def allocate_beneficiaries(base_rows, rules):
+def allocate_beneficiaries(
+    base_rows, rules,
+    distribution_policy="Retain Unspecified",
+):
     """Allocate beneficiary/buffet demand without database writes.
 
     Fixed Persons replaces the selected operational quantity.
     Percent distributes the selected base quantity.
     Untargeted beneficiaries retain their base quantity.
     """
+
+    if distribution_policy not in (
+        "Retain Unspecified", "Explicit Only"
+    ):
+        raise ValueError("Invalid distribution policy.")
 
     base = {}
     groups = defaultdict(list)
@@ -53,6 +61,12 @@ def allocate_beneficiaries(base_rows, rules):
         selected = groups.get(key, [])
 
         if not selected:
+            if (
+                groups
+                and distribution_policy == "Explicit Only"
+            ):
+                continue
+
             rows.append({
                 "client": key[0],
                 "buffet": key[1],

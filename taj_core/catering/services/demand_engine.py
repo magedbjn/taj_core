@@ -20,6 +20,20 @@ def _apply(base, adjustment_type, value=0):
 
 
 def calculate_center_demand(center_doc, service_period=None, meal_type=None):
+
+    from taj_core.catering.services.linked_demand import (
+        uses_linked_demand,
+        calculate_linked_demand,
+    )
+
+    if uses_linked_demand(center_doc):
+        try:
+            return calculate_linked_demand(
+                center_doc, service_period, meal_type
+            )
+        except ValueError as exc:
+            frappe.throw(str(exc))
+
     clients = [r for r in (center_doc.get("clients") or []) if r.get("client")]
     buffets = [r for r in (center_doc.get("buffets") or []) if r.get("buffet")]
     adjustments = [r for r in (center_doc.get("attendance_adjustments") or []) if _matches(r, service_period, meal_type)]
