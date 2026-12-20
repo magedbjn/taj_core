@@ -31,6 +31,7 @@
   "rounding_difference_uom",
   "batch_size",
   "batch_uom",
+  "batch_display",
   "runs",
   "hide_runs",
   "temperature_c",
@@ -199,6 +200,14 @@
    "fieldtype": "Link",
    "label": "Batch UOM",
    "options": "UOM"
+  },
+  {
+   "fieldname": "batch_display",
+   "fieldtype": "Data",
+   "label": "Batch Display",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Calculated operational batch quantity display."
   },
   {
    "fieldname": "runs",
