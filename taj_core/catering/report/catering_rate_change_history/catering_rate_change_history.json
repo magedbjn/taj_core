@@ -1,0 +1,14 @@
+{
+ "doctype": "Report",
+ "name": "Catering Rate Change History",
+ "report_name": "Catering Rate Change History",
+ "ref_doctype": "Catering Rate Decision",
+ "module": "Catering",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ]
+}

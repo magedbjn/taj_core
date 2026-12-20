@@ -1,0 +1,131 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Rate Decision",
+ "module": "Catering",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "field_order": [
+  "season",
+  "item",
+  "dish",
+  "decision",
+  "edited_rate",
+  "reason",
+  "current_rate",
+  "recommended_rate",
+  "approved_rate",
+  "uom",
+  "confidence",
+  "evidence_snapshot",
+  "approved_by",
+  "approved_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "season",
+   "fieldtype": "Link",
+   "label": "Reference Season",
+   "options": "Catering Season",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "dish",
+   "fieldtype": "Link",
+   "label": "Target Dish",
+   "options": "Catering Dish",
+   "reqd": 1
+  },
+  {
+   "fieldname": "decision",
+   "fieldtype": "Select",
+   "label": "Decision",
+   "options": "Accept\nEdit\nReject\nKeep Current",
+   "reqd": 1
+  },
+  {
+   "fieldname": "edited_rate",
+   "fieldtype": "Float",
+   "label": "Edited Rate",
+   "precision": "9",
+   "depends_on": "eval:doc.decision=='Edit'"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Decision Reason",
+   "reqd": 1
+  },
+  {
+   "fieldname": "current_rate",
+   "fieldtype": "Float",
+   "label": "Previous Rate",
+   "read_only": 1,
+   "precision": "9"
+  },
+  {
+   "fieldname": "recommended_rate",
+   "fieldtype": "Float",
+   "label": "Recommended Rate",
+   "read_only": 1,
+   "precision": "9"
+  },
+  {
+   "fieldname": "approved_rate",
+   "fieldtype": "Float",
+   "label": "Approved Rate",
+   "read_only": 1,
+   "precision": "9"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Data",
+   "label": "Confidence",
+   "read_only": 1
+  },
+  {
+   "fieldname": "evidence_snapshot",
+   "fieldtype": "Long Text",
+   "label": "Evidence Snapshot",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Decided By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_at",
+   "fieldtype": "Datetime",
+   "label": "Decided At",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "report": 1
+  }
+ ]
+}
