@@ -21,6 +21,7 @@
   "location_splits",
   "summary_tab",
   "total_base_persons",
+  "contract_persons",
   "total_buffet_persons",
   "center_color"
  ],
@@ -100,6 +101,13 @@
    "fieldtype": "Int",
    "label": "Base Persons",
    "read_only": 1
+  },
+  {
+   "fieldname": "contract_persons",
+   "fieldtype": "Int",
+   "label": "Contract Persons",
+   "non_negative": 1,
+   "description": "Contractual quantity, independent of operational demand."
   },
   {
    "fieldname": "total_buffet_persons",

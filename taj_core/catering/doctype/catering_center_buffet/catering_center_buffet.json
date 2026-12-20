@@ -6,6 +6,7 @@
  "editable_grid": 1,
  "field_order": [
   "buffet",
+  "client",
   "base_persons"
  ],
  "fields": [
@@ -15,6 +16,13 @@
    "label": "Buffet",
    "options": "Catering Buffet",
    "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Served Client",
+   "options": "Catering Client",
    "in_list_view": 1
   },
   {

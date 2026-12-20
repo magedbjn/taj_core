@@ -8,6 +8,10 @@
   "service_period",
   "meal_type",
   "location",
+  "allocation_mode",
+  "fixed_persons",
+  "client",
+  "buffet",
   "percent"
  ],
  "fields": [
@@ -34,11 +38,39 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "allocation_mode",
+   "fieldtype": "Select",
+   "label": "Allocation Mode",
+   "options": "Percent\nFixed Persons",
+   "default": "Percent",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fixed_persons",
+   "fieldtype": "Int",
+   "label": "Fixed Persons",
+   "non_negative": 1,
+   "depends_on": "eval:doc.allocation_mode=='Fixed Persons'",
+   "mandatory_depends_on": "eval:doc.allocation_mode=='Fixed Persons'"
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Served Client",
+   "options": "Catering Client"
+  },
+  {
+   "fieldname": "buffet",
+   "fieldtype": "Data",
+   "label": "Buffet"
+  },
+  {
    "fieldname": "percent",
    "fieldtype": "Percent",
    "label": "Percent",
-   "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "depends_on": "eval:!doc.allocation_mode || doc.allocation_mode=='Percent'",
+   "mandatory_depends_on": "eval:!doc.allocation_mode || doc.allocation_mode=='Percent'"
   }
  ],
  "permissions": []

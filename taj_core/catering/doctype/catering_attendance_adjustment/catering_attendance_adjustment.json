@@ -9,6 +9,7 @@
   "meal_type",
   "scope",
   "client",
+  "served_client",
   "buffet",
   "adjustment_type",
   "value"
@@ -39,11 +40,19 @@
   {
    "fieldname": "client",
    "fieldtype": "Link",
-   "label": "Client",
+   "label": "Legacy Customer",
    "options": "Customer",
-   "depends_on": "eval:doc.scope=='Client'",
-   "mandatory_depends_on": "eval:doc.scope=='Client'",
+   "depends_on": "eval:doc.scope=='Client' && !doc.served_client",
+   "mandatory_depends_on": "eval:doc.scope=='Client' && !doc.served_client",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "served_client",
+   "fieldtype": "Link",
+   "label": "Served Client",
+   "options": "Catering Client",
+   "depends_on": "eval:doc.scope=='Client'",
+   "mandatory_depends_on": "eval:doc.scope=='Client' && !doc.client"
   },
   {
    "fieldname": "buffet",
