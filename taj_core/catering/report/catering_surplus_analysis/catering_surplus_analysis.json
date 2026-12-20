@@ -1,0 +1,14 @@
+{
+ "doctype": "Report",
+ "name": "Catering Surplus Analysis",
+ "report_name": "Catering Surplus Analysis",
+ "ref_doctype": "Catering Production Plan",
+ "module": "Catering",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ]
+}
