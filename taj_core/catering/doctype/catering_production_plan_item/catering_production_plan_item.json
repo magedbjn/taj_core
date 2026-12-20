@@ -23,6 +23,7 @@
   "purchase_qty",
   "purchase_uom",
   "purchase_display",
+  "purchase_rule_snapshot",
   "issue_qty",
   "issue_uom",
   "issue_display",
@@ -45,6 +46,14 @@
   "receiving_display"
  ],
  "fields": [
+  {
+   "fieldname": "purchase_rule_snapshot",
+   "fieldtype": "Small Text",
+   "label": "Purchase Rule Snapshot",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "sequence",
    "fieldtype": "Int",

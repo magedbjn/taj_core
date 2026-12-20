@@ -14,6 +14,10 @@ def _material_rule(
     plan,
     row,
 ):
+    snapshot = row.get("purchase_rule_snapshot") if hasattr(row, "get") else None
+    if snapshot:
+        return json.loads(snapshot)
+
     if not row.dish:
         frappe.throw(
             f"Plan {plan.name}, row #{row.idx}: "

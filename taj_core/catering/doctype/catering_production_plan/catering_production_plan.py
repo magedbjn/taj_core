@@ -1,3 +1,5 @@
+import json
+
 import frappe
 
 from frappe.model.document import Document
@@ -109,7 +111,16 @@ class CateringProductionPlan(Document):
             start=1,
         ):
             row["sequence"] = idx
-            self.append("items", row)
+            child = self.append("items", row)
+            if row.get("item_code"):
+                from taj_core.catering.services.consolidated_purchase import _material_rule
+
+                if row.get("purchase_required") == 0:
+                    rule = {"required": 0, "purchase_uom": None,
+                            "pack_qty": 0, "content_uom": None, "rounding": "Exact"}
+                else:
+                    rule = _material_rule(self, child)
+                child.purchase_rule_snapshot = json.dumps(rule, sort_keys=True)
 
         self.calculated_on = frappe.utils.now()
         self.calculation_status = "Calculated"
@@ -323,6 +334,11 @@ class CateringProductionPlan(Document):
         This is used only to match a Catering operational package to an
         existing ERPNext Item UOM. It never changes Item master data.
         """
+        snapshot = row.get("purchase_rule_snapshot") if hasattr(row, "get") else None
+        if snapshot:
+            rule = json.loads(snapshot)
+            return flt(rule["pack_qty"]), rule["content_uom"]
+
         if not row.dish:
             return (
                 0.0,
