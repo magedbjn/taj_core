@@ -16,6 +16,20 @@ class CateringProductionPlan(Document):
         if not self.center:
             frappe.throw("Center is required.")
 
+        if self.get("demand_mode") == "Beneficiary":
+            from taj_core.catering.services.production_snapshot import (
+                validate_production_snapshot,
+            )
+
+            try:
+                validate_production_snapshot(
+                    self.person_qty,
+                    self.get("distribution_details") or [],
+                    self.get("items") or [],
+                )
+            except ValueError as exc:
+                frappe.throw(str(exc))
+
     @frappe.whitelist()
     def generate_plan(self):
         if not self.is_new():
@@ -135,6 +149,56 @@ class CateringProductionPlan(Document):
             "person_qty": person_qty,
             "rows": rows,
             "demand": demand,
+        }
+
+    def _prepare_beneficiary_production(self, demand):
+        from taj_core.catering.services.grouped_production import (
+            calculate_grouped_production,
+        )
+
+        from taj_core.catering.services.production_snapshot import (
+            prepare_distribution_snapshot,
+            validate_production_snapshot,
+        )
+
+        result = calculate_grouped_production(
+            demand=demand,
+            menu_name=self.catering_menu,
+            service_period=self.service_period,
+            meal_type=self.meal_type,
+            build_scopes=self._build_dish_adjustment_scopes,
+            get_factors=self._dish_factors_for_demand_row,
+            calculate_menu=calculate_menu_plan,
+            dish_adjustments=self.get("dish_adjustments") or [],
+        )
+
+        distribution = prepare_distribution_snapshot(
+            result["distribution_rows"],
+            resolve_name=frappe.db.get_value,
+        )
+
+        validate_production_snapshot(
+            result["effective_persons"],
+            distribution,
+            result["rows"],
+        )
+
+        center = frappe.get_doc(
+            "Catering Center",
+            self.center,
+        )
+
+        return {
+            "person_qty": int(result["effective_persons"]),
+            "demand_mode": "Beneficiary",
+            "center_name_snapshot": (
+                center.get("center_name") or center.name
+            ),
+            "center_color_snapshot": (
+                center.get("center_color") or "#555555"
+            ),
+            "distribution_details": distribution,
+            "rows": result["rows"],
         }
 
     def _material_request_title(self):
