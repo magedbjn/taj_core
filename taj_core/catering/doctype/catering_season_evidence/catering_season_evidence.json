@@ -1,0 +1,93 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Season Evidence",
+ "module": "Catering",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "is_submittable": 1,
+ "field_order": [
+  "season",
+  "item",
+  "uom",
+  "exposures",
+  "issued_qty",
+  "returned_qty",
+  "returns_complete",
+  "shortage_status",
+  "approximate",
+  "source_reference"
+ ],
+ "fields": [
+  {
+   "fieldname": "season",
+   "fieldtype": "Link",
+   "label": "Season",
+   "options": "Catering Season",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exposures",
+   "fieldtype": "Int",
+   "label": "Verified Item Exposures",
+   "reqd": 1
+  },
+  {
+   "fieldname": "issued_qty",
+   "fieldtype": "Float",
+   "label": "Actual Issued Quantity"
+  },
+  {
+   "fieldname": "returned_qty",
+   "fieldtype": "Float",
+   "label": "Verified Operational Returns"
+  },
+  {
+   "fieldname": "returns_complete",
+   "fieldtype": "Check",
+   "label": "Returns Complete"
+  },
+  {
+   "fieldname": "shortage_status",
+   "fieldtype": "Select",
+   "label": "Shortage Assessment",
+   "options": "Unknown\nNo Shortage\nShortage",
+   "reqd": 1
+  },
+  {
+   "fieldname": "approximate",
+   "fieldtype": "Check",
+   "label": "Approximate Evidence"
+  },
+  {
+   "fieldname": "source_reference",
+   "fieldtype": "Small Text",
+   "label": "Evidence Reference",
+   "reqd": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "report": 1
+  }
+ ]
+}
