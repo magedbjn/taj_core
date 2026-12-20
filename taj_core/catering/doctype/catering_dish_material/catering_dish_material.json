@@ -15,6 +15,8 @@
   "full_batch_uom",
   "full_batch_content_qty",
   "qty_per_output",
+  "recipe_load_conversion_factor",
+  "recipe_load_conversion_uom",
   "purchase_section",
   "include_in_purchase",
   "purchase_uom",
@@ -476,6 +478,19 @@
    "default": "1",
    "hidden": 1,
    "in_list_view": 0
+  },
+  {
+   "fieldname": "recipe_load_conversion_factor",
+   "fieldtype": "Float",
+   "label": "Load Conversion Factor",
+   "description": "Verified load units per one material UOM. Leave blank if unknown.",
+   "precision": "9"
+  },
+  {
+   "fieldname": "recipe_load_conversion_uom",
+   "fieldtype": "Link",
+   "options": "UOM",
+   "label": "Load Conversion UOM"
   }
  ],
  "grid_page_length": 50,

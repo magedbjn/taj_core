@@ -608,9 +608,8 @@ def _calculate_partial_batch_dish(dish, person_qty):
       * Batch Size is each material's actual quantity per run converted to its
         issue/receiving UOM.
 
-    The recipe-load sum is intentionally an operational scalar for parity with the
-    historical report; it must not be interpreted as a physical weight when the
-    recipe contains mixed UOMs.
+    Only quantities with a common, explicitly declared load UOM may be summed.
+    Mixed units require a separately verified production method.
     """
     materials = list(_val(dish, "materials", []) or [])
     if not materials:
@@ -631,10 +630,28 @@ def _calculate_partial_batch_dish(dish, person_qty):
             raise ValueError(f"Recipe Material {_val(m, 'material_item') or ''}: Qty and UOM are required.")
         base = ratio_qty(person_qty, mq, for_qty)
         effective, inc = apply_expected_increase(base, pct)
-        total_load += effective
         computed.append((m, base, inc, effective, muom))
 
+    load_uom = _val(dish, "workstation_load_uom")
+    if not load_uom:
+        raise ValueError("Total Recipe Load requires an explicit load UOM.")
+    total_load = 0.0
+    for material, _, _, effective, muom in computed:
+        if muom == load_uom:
+            factor = 1.0
+        else:
+            factor = flt(_val(material, "recipe_load_conversion_factor"))
+            if not math.isfinite(factor) or factor <= 0 or _val(material, "recipe_load_conversion_uom") != load_uom:
+                raise ValueError(f"Recipe Material {_val(material, 'material_item')}: verified load conversion to {load_uom} required.")
+        converted_load = effective * factor
+        if not math.isfinite(converted_load) or converted_load < 0:
+            raise ValueError("Invalid converted recipe load.")
+        total_load += converted_load
+        if not math.isfinite(total_load):
+            raise ValueError("Invalid total recipe load.")
     load_per_run = flt(_val(dish, "workstation_load_qty"))
+    if flt(_val(dish, "output_container_capacity_qty")) > 0 and _val(dish, "output_container_capacity_uom") != load_uom:
+        raise ValueError("Total Recipe Load: output capacity UOM must match load UOM.")
     if load_per_run > 0 and total_load > 0:
         runs = int(math.ceil(total_load / load_per_run - EPS))
         runs = max(runs, 1)

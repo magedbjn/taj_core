@@ -65,8 +65,10 @@ def test_chicken_rendang_historical_parity():
         "expected_increase_percent": 0,
         "default_workstation": "Kettle",
         "workstation_load_qty": 300,
+        "workstation_load_uom": "Kg",
         "output_uom": "Chafing Dish",
         "output_container_capacity_qty": 7,
+        "output_container_capacity_uom": "Kg",
         "output_full_units_only": 1,
         "materials": [
             {
@@ -107,6 +109,20 @@ def test_chicken_rendang_historical_parity():
             },
         ],
     }
+
+    # Historical mixed-unit calculation must not
+    # be accepted without an explicit conversion.
+    try:
+        calculate_dish_doc(dish, 3078)
+    except ValueError as exc:
+        assert "verified load conversion" in str(exc)
+    else:
+        raise AssertionError("Unverified mixed load accepted")
+
+    # Synthetic conversion for software regression only.
+    # This is NOT a verified Rendang Sauce master-data factor.
+    dish["materials"][1]["recipe_load_conversion_factor"] = 1
+    dish["materials"][1]["recipe_load_conversion_uom"] = "Kg"
 
     result = calculate_dish_doc(dish, 3078)
     assert result["runs"] == 3
@@ -373,3 +389,106 @@ def test_packaging_missing_conversion():
 
     assert not result["complete"]
     assert result["qty"] is None
+
+
+def _load_conversion_fixture():
+    return {
+        "name": "Load Conversion Unit Test",
+        "production_mode": "Batch Cook",
+        "recipe_method": "Total Recipe Load",
+        "batch_policy": "Partial Batch Allowed",
+        "default_workstation": "Kettle",
+        "workstation_load_qty": 15,
+        "workstation_load_uom": "Kg",
+        "output_uom": "Chafing Dish",
+        "output_container_capacity_qty": 5,
+        "output_container_capacity_uom": "Kg",
+        "output_full_units_only": 1,
+        "materials": [
+            {
+                "material_item": "M1",
+                "material_role": "Main Driver",
+                "qty": 0.1,
+                "uom": "Kg",
+                "for_qty": 1,
+                "for_uom": "Person",
+            },
+            {
+                "material_item": "M2",
+                "material_role": "Dependent",
+                "qty": 0.1,
+                "uom": "Pouch",
+                "for_qty": 1,
+                "for_uom": "Person",
+                "recipe_load_conversion_factor": 2,
+                "recipe_load_conversion_uom": "Kg",
+            },
+        ],
+    }
+
+
+def _assert_load_rejected(dish):
+    try:
+        calculate_dish_doc(dish, 100)
+    except ValueError:
+        return
+    raise AssertionError("Invalid recipe load accepted")
+
+
+def test_recipe_load_explicit_conversion():
+    dish = _load_conversion_fixture()
+    result = calculate_dish_doc(dish, 100)
+
+    assert result["recipe_total_load"] == 30
+    assert result["runs"] == 2
+    assert result["output_qty"] == 6
+
+
+def test_recipe_load_missing_conversion():
+    dish = _load_conversion_fixture()
+    dish["materials"][1].pop(
+        "recipe_load_conversion_factor"
+    )
+    _assert_load_rejected(dish)
+
+
+def test_recipe_load_invalid_conversion():
+    for factor in (
+        0, -1, float("inf"), float("nan")
+    ):
+        dish = _load_conversion_fixture()
+        dish["materials"][1][
+            "recipe_load_conversion_factor"
+        ] = factor
+        _assert_load_rejected(dish)
+
+
+def test_recipe_load_wrong_conversion_uom():
+    dish = _load_conversion_fixture()
+    dish["materials"][1][
+        "recipe_load_conversion_uom"
+    ] = "Litre"
+    _assert_load_rejected(dish)
+
+
+def test_recipe_load_missing_workstation_uom():
+    dish = _load_conversion_fixture()
+    dish.pop("workstation_load_uom")
+    _assert_load_rejected(dish)
+
+
+def test_recipe_load_wrong_output_capacity_uom():
+    dish = _load_conversion_fixture()
+    dish["output_container_capacity_uom"] = "Litre"
+    _assert_load_rejected(dish)
+
+
+def test_recipe_load_same_unit():
+    dish = _load_conversion_fixture()
+    dish["materials"][1]["uom"] = "Kg"
+
+    result = calculate_dish_doc(dish, 100)
+
+    assert result["recipe_total_load"] == 20
+    assert result["runs"] == 2
+    assert result["output_qty"] == 4

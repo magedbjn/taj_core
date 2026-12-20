@@ -86,8 +86,10 @@ def test_total_recipe_load_recalculates():
         ),
         "default_workstation": "Kettle",
         "workstation_load_qty": 100,
+        "workstation_load_uom": "Kg",
         "output_uom": "Chafing Dish",
         "output_container_capacity_qty": 10,
+        "output_container_capacity_uom": "Kg",
         "output_full_units_only": 1,
         "materials": [
             {
