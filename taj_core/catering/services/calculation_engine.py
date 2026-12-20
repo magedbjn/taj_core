@@ -123,10 +123,10 @@ def _operational_pack_result(required_qty, base_uom, target_uom=None, content_qt
         pack_qty = 1.0
 
     # Historical Pouch display: small quantities remain Pouch instead of forcing a Basket.
-    if base_uom.lower() == "pouch" and target_uom.lower() != "pouch":
+    if base_uom.lower() == "pouch" and target_uom.lower() == "basket":
         pouch_required = int(math.ceil(required_qty - EPS)) if required_qty > 0 else 0
         half_capacity = content_qty / 2.0
-        if pouch_required > 0 and pouch_required < half_capacity:
+        if pouch_required == 0 or pouch_required < half_capacity:
             return {
                 "qty": float(pouch_required), "uom": base_uom,
                 "display": f"{pouch_required:g} {base_uom}",
@@ -142,9 +142,9 @@ def _operational_pack_result(required_qty, base_uom, target_uom=None, content_qt
         elif delta < -EPS:
             delta_text = f" {delta:g} {base_uom}"
         return {
-            "qty": pack_qty, "uom": target_uom,
+            "qty": float(pouch_required), "uom": base_uom,
             "display": f"{pack_qty:g} {target_uom}{delta_text}".strip(),
-            "base_equivalent": received_base, "difference_qty": received_base - required_qty,
+            "base_equivalent": float(pouch_required), "difference_qty": float(pouch_required) - required_qty,
             "complete": True, "delta_qty": delta, "delta_uom": base_uom,
         }
 
@@ -161,7 +161,7 @@ def _material_operational_packaging(row, qty, base_uom):
     purchase = _none_package()
     issue = _none_package()
     if int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
-        purchase = _operational_pack_result(
+        purchase = package_result(
             qty, base_uom, _val(row, "purchase_uom") or base_uom,
             _val(row, "purchase_pack_qty"), _val(row, "purchase_pack_content_uom"),
             _val(row, "purchase_rounding") or "Nearest Whole",

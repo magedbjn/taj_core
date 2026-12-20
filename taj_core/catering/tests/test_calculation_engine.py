@@ -43,7 +43,11 @@ def test_rounding_helpers():
 
 def test_pouch_basket_operational_display():
     r = _operational_pack_result(184.68, "Pouch", "Basket", 32, "Pouch", "Nearest Whole")
-    assert r["qty"] == 6
+    assert r["qty"] == 185
+    assert r["uom"] == "Pouch"
+    assert r["base_equivalent"] == 185
+    assert abs(r["difference_qty"] - 0.32) < 1e-8
+    assert r["delta_qty"] == -7
     assert r["display"] == "6 Basket -7 Pouch"
 
     small = _operational_pack_result(7.8, "Pouch", "Basket", 32, "Pouch", "Nearest Whole")
@@ -299,3 +303,73 @@ def test_ready_pouch_heat_reheat():
     result = calculate_dish_doc(dish, 100)
     assert result["output_qty"] == 3
     assert result["runs"] == 1
+
+
+def test_packaging_purchase_issue_separation():
+    from taj_core.catering.services.calculation_engine import (
+        package_result,
+        _operational_pack_result,
+    )
+
+    cases = [
+        (0, 0, 0, "0 Pouch"),
+        (7.8, 1, 8, "8 Pouch"),
+        (15, 1, 15, "15 Pouch"),
+        (16, 1, 16, "1 Basket -16 Pouch"),
+        (30, 1, 30, "1 Basket -2 Pouch"),
+        (32, 1, 32, "1 Basket"),
+        (35, 2, 35, "1 Basket +3 Pouch"),
+        (35.2, 2, 36, "1 Basket +4 Pouch"),
+        (184.68, 6, 185, "6 Basket -7 Pouch"),
+    ]
+
+    for qty, baskets, pouches, display in cases:
+        purchase = package_result(
+            qty, "Pouch", "Basket",
+            32, "Pouch", "Round Up"
+        )
+
+        issue = _operational_pack_result(
+            qty, "Pouch", "Basket",
+            32, "Pouch", "Nearest Whole"
+        )
+
+        assert purchase["complete"]
+        assert issue["complete"]
+        assert purchase["qty"] == baskets
+        assert purchase["uom"] == "Basket"
+        assert purchase["base_equivalent"] >= qty
+        assert issue["qty"] == pouches
+        assert issue["uom"] == "Pouch"
+        assert issue["base_equivalent"] == pouches
+        assert issue["display"] == display
+
+
+def test_packaging_basket_rule_not_applied_to_carton():
+    from taj_core.catering.services.calculation_engine import (
+        _operational_pack_result,
+    )
+
+    result = _operational_pack_result(
+        30, "Pouch", "Carton",
+        32, "Pouch", "Nearest Whole"
+    )
+
+    assert result["qty"] == 1
+    assert result["uom"] == "Carton"
+    assert result["base_equivalent"] == 32
+    assert result["display"] == "1 Carton"
+
+
+def test_packaging_missing_conversion():
+    from taj_core.catering.services.calculation_engine import (
+        _operational_pack_result,
+    )
+
+    result = _operational_pack_result(
+        30, "Pouch", "Basket",
+        0, "Pouch", "Nearest Whole"
+    )
+
+    assert not result["complete"]
+    assert result["qty"] is None
