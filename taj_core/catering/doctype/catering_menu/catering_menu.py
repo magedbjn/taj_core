@@ -45,6 +45,10 @@ class CateringMenu(Document):
                 f"{existing}"
             )
 
+    def before_submit(self):
+        from taj_core.catering.services.menu_validation import require_menu
+        require_menu(self)
+
     @frappe.whitelist()
     def copy_for_new_version(
         self,

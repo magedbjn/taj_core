@@ -492,3 +492,45 @@ def test_recipe_load_same_unit():
     assert result["recipe_total_load"] == 20
     assert result["runs"] == 2
     assert result["output_qty"] == 4
+
+
+
+def test_direct_and_material_pouch_issue_preserve_stock_quantity():
+    from taj_core.catering.services.calculation_engine import _dish_packaging, _material_packaging
+    rule = dict(purchase_uom="Basket", purchase_pack_qty=32,
+                purchase_pack_content_uom="Pouch", purchase_rounding="Round Up",
+                issue_uom="Basket", issue_conversion_qty=32,
+                issue_conversion_uom="Pouch", issue_rounding="Nearest Whole")
+    for fn in (_dish_packaging, _material_packaging):
+        purchase, issue = fn(rule, 184.68, "Pouch")
+        assert purchase["qty"] == 6 and purchase["uom"] == "Basket"
+        assert issue["qty"] == 185 and issue["uom"] == "Pouch"
+        assert issue["display"] == "6 Basket -7 Pouch"
+        assert fn(rule, 0, "Pouch")[1]["qty"] == 0
+
+
+def test_non_basket_issue_unchanged():
+    from taj_core.catering.services.calculation_engine import _issue_pack_result
+    assert _issue_pack_result(35, "Piece", "Carton", 24, "Piece", "Round Up") == package_result(35, "Piece", "Carton", 24, "Piece", "Round Up")
+
+
+def test_partial_output_is_not_forced_to_full_container():
+    for mode in ("Preparation Only", "Cook / Steam", "Heat / Reheat"):
+        dish = dict(production_mode=mode, serving_qty=1, serving_uom="Kg",
+                    output_uom="Tray", output_container_capacity_qty=10,
+                    output_container_capacity_uom="Kg", output_full_units_only=0)
+        result = calculate_dish_doc(dish, 15)
+        assert result["output_qty"] == 1.5
+        assert result["rows"][0]["production_qty"] == 15
+        dish["output_full_units_only"] = 1
+        result = calculate_dish_doc(dish, 15)
+        assert result["output_qty"] == 2
+        assert result["rows"][0]["production_qty"] == 20
+
+
+def test_profile_material_pouch_issue():
+    from taj_core.catering.services.calculation_engine import _material_packaging
+    purchase, issue = _material_packaging(dict(issue_uom="Basket", issue_content_qty=32,
+        issue_content_uom="Pouch", include_in_purchase=0), 184.68, "Pouch", prefix="profile")
+    assert purchase["qty"] == 0
+    assert issue["qty"] == 185 and issue["uom"] == "Pouch"

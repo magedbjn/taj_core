@@ -94,6 +94,7 @@ function apply_batch_ui(frm) {
 
     // One visible recipe choice replaces the old Batch Policy + calculation switches.
     frm.toggle_display("recipe_method", is_batch);
+    frm.toggle_display("workstation_load_uom", is_batch && method === "Total Recipe Load");
     frm.toggle_display("workstation_load_qty", is_batch ? method !== "Full Batch" : ["Heat / Reheat", "Cook / Steam"].includes(frm.doc.production_mode));
     frm.toggle_display("output_container_capacity_qty", is_batch ? method === "Total Recipe Load" : ["Preparation Only", "Cook / Steam"].includes(frm.doc.production_mode));
     frm.toggle_display("batch_output_qty_per_batch", is_batch && method === "Full Batch" && !!frm.doc.output_uom);
@@ -274,8 +275,6 @@ frappe.ui.form.on("Catering Dish", {
             frm.set_value("workstation_load_uom", "");
         } else if (method === "Main Material Output" && frm.doc.output_uom) {
             frm.set_value("workstation_load_uom", frm.doc.output_uom);
-        } else if (method === "Total Recipe Load") {
-            frm.set_value("workstation_load_uom", "");
         }
         (frm.doc.materials || []).forEach(row => sync_material_row(frm, row.doctype, row.name));
         apply_batch_ui(frm);

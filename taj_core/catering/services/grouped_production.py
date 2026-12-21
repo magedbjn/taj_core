@@ -54,6 +54,7 @@ def calculate_grouped_production(
             service_period=service_period,
             meal_type=meal_type,
             dish_demand_factors=factors,
+            service_location=location,
         )
 
         calculated = result.get("rows") or []

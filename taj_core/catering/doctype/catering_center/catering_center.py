@@ -5,6 +5,10 @@ from frappe.utils import flt
 
 class CateringCenter(Document):
     def validate(self):
+        from taj_core.catering.services.menu_validation import require_menu
+        old = self.get_doc_before_save()
+        if self.catering_menu and (not old or old.catering_menu != self.catering_menu):
+            require_menu(self.catering_menu)
         if self.center_color and not re.fullmatch(r"#[0-9a-fA-F]{6}", self.center_color):
             frappe.throw("Center Color must be a six-digit hex color.")
         from taj_core.catering.services.linked_demand import (

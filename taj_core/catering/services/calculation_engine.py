@@ -175,6 +175,25 @@ def _material_operational_packaging(row, qty, base_uom):
     return purchase, issue
 
 
+def _issue_pack_result(qty, base_uom, target_uom=None, content_qty=0, content_uom=None, rounding="Exact"):
+    # Apply explicit issue rounding even for identical UOMs.
+    if not target_uom or target_uom == base_uom:
+        required = flt(qty)
+        issued = round_qty(required, rounding)
+        return {
+            "qty": issued,
+            "uom": base_uom,
+            "display": f"{issued:g} {base_uom or ''}".strip(),
+            "base_equivalent": issued,
+            "difference_qty": issued - required,
+            "complete": True,
+        }
+    # Basket is an operational display, not a stock issue UOM for Pouch.
+    if (base_uom or "").lower() == "pouch" and (target_uom or "").lower() == "basket":
+        return _operational_pack_result(qty, base_uom, target_uom, content_qty, content_uom, "Nearest Whole")
+    return package_result(qty, base_uom, target_uom, content_qty, content_uom, rounding)
+
+
 def _dish_packaging(dish, qty, base_uom):
     purchase = _none_package()
     issue = _none_package()
@@ -184,7 +203,7 @@ def _dish_packaging(dish, qty, base_uom):
             _val(dish, "purchase_pack_content_uom"), _val(dish, "purchase_rounding") or "Exact",
         )
     if int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)):
-        issue = package_result(
+        issue = _issue_pack_result(
             qty, base_uom, _val(dish, "issue_uom"), _val(dish, "issue_conversion_qty"),
             _val(dish, "issue_conversion_uom"), _val(dish, "issue_rounding") or "Exact",
         )
@@ -194,14 +213,14 @@ def _dish_packaging(dish, qty, base_uom):
 def _material_packaging(row, qty, base_uom, prefix=""):
     if prefix == "profile":
         purchase = package_result(qty, base_uom, _val(row, "purchase_uom"), _val(row, "purchase_content_qty"), _val(row, "purchase_content_uom"), _val(row, "purchase_rounding") or "Exact")
-        issue = package_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_content_qty"), _val(row, "issue_content_uom"), _val(row, "issue_rounding") or "Exact")
+        issue = _issue_pack_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_content_qty"), _val(row, "issue_content_uom"), _val(row, "issue_rounding") or "Exact")
         if not int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
             purchase = _none_package()
         if not int(flt(_val(row, "include_in_issue") if _val(row, "include_in_issue") is not None else 1)):
             issue = _none_package()
         return purchase, issue
     purchase = package_result(qty, base_uom, _val(row, "purchase_uom"), _val(row, "purchase_pack_qty"), _val(row, "purchase_pack_content_uom"), _val(row, "purchase_rounding") or "Exact")
-    issue = package_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_conversion_qty"), _val(row, "issue_conversion_uom"), _val(row, "issue_rounding") or "Exact")
+    issue = _issue_pack_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_conversion_qty"), _val(row, "issue_conversion_uom"), _val(row, "issue_rounding") or "Exact")
     if not int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
         purchase = _none_package()
     if not int(flt(_val(row, "include_in_warehouse_issue") if _val(row, "include_in_warehouse_issue") is not None else 1)):
@@ -277,6 +296,8 @@ def _row(kind, dish, **kw):
 
 
 def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None, demand_factor=1.0):
+    if "[HISTORICAL RECIPE PENDING]" in (_val(dish, "cooking_instructions") or ""):
+        raise ValueError("Historical recipe requires operational approval: " + str(_val(dish, "dish_name")))
     person_qty = flt(person_qty)
     demand_factor = flt(demand_factor)
     if person_qty < 0:
@@ -361,9 +382,9 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
             cap_qty = flt(_val(dish, "output_container_capacity_qty")); cap_uom = _val(dish, "output_container_capacity_uom"); ou = _val(dish, "output_uom")
             if ou and cap_qty > 0 and cap_uom == su:
                 raw = effective / cap_qty
-                output_qty = math.ceil(raw - EPS) if int(flt(_val(dish, "output_full_units_only") or 1)) else raw
+                output_qty = math.ceil(raw - EPS) if int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1)) else raw
                 output_uom = ou
-                if int(flt(_val(dish, "output_full_units_only") or 1)):
+                if int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1)):
                     production_qty = output_qty * cap_qty
         load_cap = flt(_val(dish, "workstation_load_qty"))
         load_uom = _val(dish, "workstation_load_uom")
@@ -375,7 +396,7 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         ou = _val(dish, "output_uom"); cap_qty = flt(_val(dish, "output_container_capacity_qty")); cap_uom = _val(dish, "output_container_capacity_uom")
         if ou and cap_qty > 0 and cap_uom == su:
             raw = effective / cap_qty
-            full = int(flt(_val(dish, "output_full_units_only") or 1))
+            full = int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1))
             output_qty = math.ceil(raw - EPS) if full else raw
             output_uom = ou
             production_qty = output_qty * cap_qty if full else effective
@@ -1018,7 +1039,7 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     }
 
     purchase = package_result(driver_prod, su, profile.driver_purchase_uom, profile.driver_purchase_content_qty, profile.driver_purchase_content_uom, profile.driver_purchase_rounding or "Exact")
-    issue = package_result(driver_prod, su, profile.driver_issue_uom, profile.driver_issue_content_qty, profile.driver_issue_content_uom, profile.driver_issue_rounding or "Exact")
+    issue = _issue_pack_result(driver_prod, su, profile.driver_issue_uom, profile.driver_issue_content_qty, profile.driver_issue_content_uom, profile.driver_issue_rounding or "Exact")
     result["rows"].append(_row(
         "Ingredient", dish, item_code=profile.driver_item, item_name=profile.driver_item,
         base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=su,
@@ -1055,13 +1076,23 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     return result
 
 
-def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=None, dish_demand_factors=None):
+def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=None, dish_demand_factors=None, service_location=None):
+    from taj_core.catering.services.menu_validation import require_menu
+    require_menu(menu_name)
     menu = frappe.get_doc("Catering Menu", menu_name)
     rows = []
     dish_demand_factors = dish_demand_factors or {}
     for line in menu.get("dish_lines") or []:
         if service_period and line.service_period != service_period: continue
         if meal_type and line.meal_type != meal_type: continue
+        target = _val(line, "service_location")
+        if target:
+            if not service_location:
+                raise ValueError("Menu has location-specific lines; assign a service location before calculation.")
+            if target != service_location:
+                continue
+        if not line.dish and not line.meal_package:
+            raise ValueError("Unresolved historical menu line: " + str(line.get('notes') or line.name))
         sources = []
         if line.dish: sources.append((line.dish, line))
         elif line.meal_package:
@@ -1070,6 +1101,10 @@ def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=No
                 if pitem.dish: sources.append((pitem.dish, pitem))
         for dish_name, source in sources:
             dish = frappe.get_doc("Catering Dish", dish_name)
+            if (dish.production_mode == "Heat / Reheat" and "[CAPACITY PENDING]" in (dish.cooking_instructions or "")
+                    and (not dish.default_workstation or flt(dish.workstation_load_qty) <= 0
+                         or not dish.handling_uom or flt(dish.handling_content_qty) <= 0)):
+                raise ValueError(f"Reheat capacity pending: {dish_name}")
             demand_factor = flt(
                 dish_demand_factors.get(dish_name, 1.0)
             )

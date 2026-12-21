@@ -495,6 +495,8 @@ def test_generate_plan_sets_calculation_status():
     }
 
     with patch(
+        "taj_core.catering.services.menu_validation.require_menu"
+    ) as require_menu_mock, patch(
         "taj_core.catering.services."
         "demand_engine."
         "get_center_demand",
@@ -508,6 +510,7 @@ def test_generate_plan_sets_calculation_status():
     ):
         result = plan.generate_plan()
 
+    require_menu_mock.assert_called_once_with("MENU")
     assert result["person_qty"] == 1
     assert plan.person_qty == 1
     assert plan.calculation_status == "Calculated"

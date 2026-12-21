@@ -670,7 +670,9 @@
    "fieldtype": "Link",
    "label": "Load UOM",
    "options": "UOM",
-   "hidden": 1
+   "hidden": 0,
+   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\"",
+   "mandatory_depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\""
   },
   {
    "fieldname": "default_temperature",

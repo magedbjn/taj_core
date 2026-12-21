@@ -32,6 +32,17 @@ class CateringProductionPlan(Document):
 
     @frappe.whitelist()
     def generate_plan(self):
+        from taj_core.catering.services.menu_validation import require_menu
+        require_menu(self.catering_menu)
+        self.check_permission(
+            "create" if self.is_new() else "write"
+        )
+
+        if int(self.get("docstatus") or 0) != 0:
+            frappe.throw(
+                "Only draft Production Plans can be recalculated."
+            )
+
         if not self.is_new():
             existing_mr = self._get_active_material_request()
 
@@ -53,9 +64,21 @@ class CateringProductionPlan(Document):
         )
 
         if demand.get("demand_mode") == "Beneficiary":
+            self._require_beneficiary_schema()
+
+            prepared = self._prepare_beneficiary_production(
+                demand
+            )
+
+            return self._apply_beneficiary_production(
+                prepared,
+                demand,
+            )
+
+        if self.get("demand_mode") == "Beneficiary":
             frappe.throw(
-                "Beneficiary production integration is pending. "
-                "Demand calculation is available for review only."
+                "A beneficiary plan cannot be recalculated "
+                "using legacy demand mode."
             )
 
         person_qty = flt(
@@ -112,6 +135,7 @@ class CateringProductionPlan(Document):
                 service_period=self.service_period,
                 meal_type=self.meal_type,
                 dish_demand_factors=factors,
+                service_location=location,
             )
 
             calculated_rows = (
@@ -149,6 +173,103 @@ class CateringProductionPlan(Document):
             "person_qty": person_qty,
             "rows": rows,
             "demand": demand,
+        }
+
+    @staticmethod
+    def _require_beneficiary_schema():
+        from taj_core.catering.services.production_readiness import (
+            missing_production_schema,
+        )
+
+        missing = missing_production_schema(
+            frappe.db.exists,
+            frappe.db.has_column,
+            frappe.get_meta,
+        )
+
+        if missing:
+            frappe.throw(
+                "Beneficiary production schema is not ready: "
+                + ", ".join(missing)
+            )
+
+    def _apply_beneficiary_production(
+        self,
+        prepared,
+        demand,
+    ):
+        from taj_core.catering.services.production_snapshot import (
+            validate_production_snapshot,
+        )
+
+        from taj_core.catering.services.consolidated_purchase import (
+            _material_rule,
+        )
+
+        rows = prepared["rows"]
+        distribution = prepared["distribution_details"]
+
+        validate_production_snapshot(
+            prepared["person_qty"],
+            distribution,
+            rows,
+        )
+
+        self.person_qty = prepared["person_qty"]
+        self.demand_mode = "Beneficiary"
+
+        self.center_name_snapshot = (
+            prepared["center_name_snapshot"]
+        )
+
+        self.center_color_snapshot = (
+            prepared["center_color_snapshot"]
+        )
+
+        self.set("distribution_details", [])
+
+        for row in distribution:
+            self.append("distribution_details", row)
+
+        self.set("items", [])
+
+        for idx, source in enumerate(rows, start=1):
+            row = dict(source)
+            row["sequence"] = idx
+
+            child = self.append("items", row)
+
+            if row.get("item_code"):
+                if row.get("purchase_required") == 0:
+                    rule = {
+                        "required": 0,
+                        "purchase_uom": None,
+                        "pack_qty": 0,
+                        "content_uom": None,
+                        "rounding": "Exact",
+                    }
+                else:
+                    rule = _material_rule(self, child)
+
+                child.purchase_rule_snapshot = json.dumps(
+                    rule,
+                    sort_keys=True,
+                )
+
+        validate_production_snapshot(
+            self.person_qty,
+            self.distribution_details,
+            self.items,
+        )
+
+        self.calculated_on = frappe.utils.now()
+        self.calculation_status = "Calculated"
+
+        return {
+            "person_qty": self.person_qty,
+            "rows": rows,
+            "demand": demand,
+            "distribution_details": distribution,
         }
 
     def _prepare_beneficiary_production(self, demand):
@@ -676,6 +797,8 @@ class CateringProductionPlan(Document):
         The Material Request remains Draft for purchasing review.
         Customer, Tax, Item, UOM and Warehouse masters are never modified.
         """
+        from taj_core.catering.services.menu_validation import require_menu
+        require_menu(self.catering_menu)
         if self.is_new():
             frappe.throw(
                 "Save the Production Plan before creating "

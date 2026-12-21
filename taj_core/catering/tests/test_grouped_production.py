@@ -81,6 +81,7 @@ def test_grouped_production_location_isolation():
     ) == [130, 385]
 
     assert len(result["rows"]) == 2
+    assert {c["service_location"]: c["person_qty"] for c in calls} == {"Mina": 385, "Arafat": 130}
 
 
 def test_grouped_production_adjustment_factors():

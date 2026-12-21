@@ -1,5 +1,5 @@
 from collections import defaultdict
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, ROUND_FLOOR
 
 from taj_core.catering.services.beneficiary_allocation import (
     _number,
@@ -124,33 +124,24 @@ def build_production_allocation(demand):
                 )
             continue
 
-        scaled = [
-            r["person_qty"] * Decimal(target) / raw
-            for r in rows
-        ]
+        values = [r["person_qty"] for r in rows]
+        quantities = [int(q.to_integral_value(rounding=ROUND_FLOOR)) for q in values]
+        ranked = sorted((i for i, q in enumerate(values) if q != quantities[i]),
+                        key=lambda i: (-(values[i] - quantities[i]), i))
+        remaining = target - sum(quantities)
+        if not 0 <= remaining <= len(ranked):
+            raise ValueError("Location allocation target is infeasible.")
+        for i in ranked[:remaining]:
+            quantities[i] += 1
 
-        quantities = round_person_allocations(
-            scaled
-        )
-
-        if sum(quantities) != target:
-            raise ValueError(
-                "Location allocation total mismatch."
-            )
-
-        if target == 0:
-            continue
-
-        group_id = "PG-%04d" % (
-            len(groups) + 1
-        )
-
-        groups.append({
-            "production_group": group_id,
-            "location": location,
-            "buffet": None,
-            "person_qty": target,
-        })
+        group_id = "PG-%04d" % (locations.index(location) + 1)
+        if target > 0:
+            groups.append({
+                "production_group": group_id,
+                "location": location,
+                "buffet": None,
+                "person_qty": target,
+            })
 
         for row, qty in zip(rows, quantities):
             distribution.append({

@@ -190,3 +190,22 @@ def test_production_fixed_integer_preserved():
         r["person_qty"]
         for r in result["distribution_rows"]
     ] == [385, 130]
+
+
+def test_production_integer_with_fractional_neighbors():
+    result = build_production_allocation(_demand([
+        _row('A', 'B1', 'Mina', 100),
+        _row('B', 'B2', 'Mina', '0.1'),
+        _row('C', 'B3', 'Mina', '0.1'),
+        _row('D', 'B4', 'Mina', '0.3'),
+    ], '100.5'))
+    assert [r['person_qty'] for r in result['distribution_rows']] == [100, 0, 0, 1]
+
+
+def test_production_zero_rounded_location_retains_evidence():
+    result = build_production_allocation(_demand([
+        _row('A', 'B1', 'Mina', '0.2'),
+        _row('B', 'B2', 'Arafat', 100),
+    ], '100.2'))
+    assert len(result['distribution_rows']) == 2
+    assert len(result['production_groups']) == 1

@@ -8,6 +8,7 @@
  "field_order": [
   "service_period",
   "meal_type",
+  "service_location",
   "section",
   "dish",
   "meal_package",
@@ -41,6 +42,13 @@
    "label": "Meal Type",
    "options": "Catering Meal Type",
    "reqd": 1
+  },
+  {
+   "fieldname": "service_location",
+   "fieldtype": "Link",
+   "label": "Service Location",
+   "options": "Catering Location",
+   "description": "Blank means shared across locations."
   },
   {
    "fetch_from": "dish.default_section",

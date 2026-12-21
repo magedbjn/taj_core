@@ -2,9 +2,18 @@ frappe.ui.form.on("Catering Production Plan", {
   refresh(frm) {
     if (frm.is_new()) return;
 
-    frm.add_custom_button(__("Generate Plan"), () => {
-      return frm.call("generate_plan").then(() => frm.save());
-    });
+    if (frm.doc.docstatus === 0) {
+      frm.add_custom_button(__("Generate Plan"), () => {
+        if (frm.is_dirty()) {
+          frappe.msgprint(
+            __("Save your changes before generating the Production Plan.")
+          );
+          return;
+        }
+
+        return frm.call("generate_plan").then(() => frm.save());
+      });
+    }
 
     if (frm.doc.material_request) {
       frm.add_custom_button(

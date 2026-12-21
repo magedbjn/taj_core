@@ -1,4 +1,5 @@
 import hashlib
+import math
 import json
 
 import frappe
@@ -189,7 +190,9 @@ def build_consolidated_requirement(
                 )
             )
 
-            if required_qty <= 0:
+            if not math.isfinite(required_qty) or required_qty < 0:
+                frappe.throw("Invalid consolidated requirement quantity.")
+            if required_qty == 0:
                 continue
 
             requested_uom = (
