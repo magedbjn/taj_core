@@ -1,13 +1,12 @@
 """Read-only warehouse requirements; not a stock transaction or cooking approval."""
-from decimal import Decimal as D, ROUND_CEILING
+from decimal import Decimal as D
 from collections import defaultdict
 import frappe
-from taj_core.catering.services.purchase_requirements import positive, factors
+from taj_core.catering.services.purchase_requirements import positive, factors, required_stock_quantity, pack
 
 
 def issue_quantity(amount, factor, whole):
-    q = amount / positive(factor, 'issue conversion')
-    return q.to_integral_value(rounding=ROUND_CEILING) if whole else q
+    return pack(amount, factor, whole)
 
 
 def resolve_issue_unit(default, explicit, factors, content_qty, content_uom, purchase_uom, stock_uom, recipe_uom):
@@ -62,9 +61,7 @@ def preview(contexts, issue_units=None):
                     item,f=items[code]
                     if item.disabled: raise ValueError('Disabled item')
                     unit=resolve_issue_unit(default,issue_units.get(code),f,content_qty,content_uom,item.purchase_uom,item.stock_uom,uom)
-                    increase=D(str(dish.expected_increase_percent or 0))
-                    if not increase.is_finite() or increase<0: raise ValueError('Invalid increase')
-                    amount=persons*positive(qty,'rate')/positive(base,'basis')*(1+increase/100)*f[uom]
+                    amount = required_stock_quantity(persons, qty, base, dish.expected_increase_percent, f[uom])
                     # Preserve explicit rounding; alternative packs require whole units only when configured.
                     if rounding not in (None,'','Exact','Round Up'): raise ValueError('Unsupported issue rounding: '+str(rounding))
                     whole=bool(frappe.db.get_value('UOM',unit,'must_be_whole_number')) or (not issue_units.get(code) and default not in ('Carton', 'Bag') and unit==(default or uom) and rounding=='Round Up')
