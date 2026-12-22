@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint
+from frappe.utils import cint, getdate
 
 
 class CateringEquipmentReturn(Document):
@@ -48,7 +48,11 @@ class CateringEquipmentReturn(Document):
         if delivery.status == "Closed":
             frappe.throw(_("This delivery is closed and cannot be returned"))
 
-        if not self.returned_by_name:
+        source = frappe.get_doc("Catering Equipment Delivery", self.delivery)
+        source.check_permission("read")
+        if not self.posting_date or getdate(self.posting_date) < getdate(source.posting_date):
+            frappe.throw(_("Return date cannot precede delivery date"))
+        if not (self.returned_by_name or "").strip():
             frappe.throw(_("Please enter Returned By Name"))
 
         if not self.received_by:
@@ -66,7 +70,24 @@ class CateringEquipmentReturn(Document):
             )
 
     def validate_items(self):
+        seen = set()
         for row in self.items:
+            if row.delivery_item in seen:
+                frappe.throw(_("Duplicate Delivery Item in return"))
+            seen.add(row.delivery_item)
+            source = frappe.db.get_value(
+                "Catering Equipment Delivery Item", row.delivery_item,
+                ["parent", "equipment", "has_serial_no", "serial_no", "delivered_qty", "returned_qty", "outstanding_qty"],
+                as_dict=True,
+            )
+            if not source or source.parent != self.delivery:
+                frappe.throw(_("Invalid Delivery Item reference"))
+            row.equipment = source.equipment
+            row.has_serial_no = source.has_serial_no
+            row.serial_no = source.serial_no
+            row.delivered_qty = source.delivered_qty
+            row.already_returned_qty = source.returned_qty
+            row.outstanding_qty = source.outstanding_qty
             if not row.delivery_item:
                 frappe.throw(
                     _("Delivery Item reference is missing in row {0}. Please reload items from Delivery.")
@@ -477,7 +498,7 @@ class CateringEquipmentReturn(Document):
             )
 
             if new_returned_qty < 0:
-                new_returned_qty = 0
+                frappe.throw(_("Cannot reverse return: inconsistent returned quantity"))
 
             new_outstanding_qty = (
                 cint(delivery_item.delivered_qty)
