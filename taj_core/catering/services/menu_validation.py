@@ -11,7 +11,7 @@ def problems(menu):
             errors.append(path+' : circular reference'); return
         if doc.get('disabled') or doc.get('docstatus')==2:
             errors.append(path+' : disabled or cancelled '+str(doc.name))
-        if doc.doctype in ('Catering Dish', 'Catering Production Profile') and not doc.get('is_active'):
+        if doc.doctype in ('Catering Dish', 'Catering Production Profile', 'Catering Meal Package') and not doc.get('is_active'):
             errors.append(path+' : inactive '+str(doc.name))
         if doc.doctype=='Catering Menu Dish Line' and not (doc.get('dish') or doc.get('meal_package')):
             errors.append(path+' : unlinked dish '+str(doc.get('notes') or ''))
@@ -22,6 +22,8 @@ def problems(menu):
                     context=' / '.join(str(row.get(k)) for k in ('service_period','meal_type','section','service_location') if row.get(k))
                     walk(row,path+' / '+field.fieldname+' #'+str(row.idx)+' '+context,ancestors|{key})
             elif field.fieldtype=='Link' and value:
+                if doc.doctype == 'Catering Production Profile' and field.fieldname == 'dish':
+                    continue  # Ownership back-reference, not a recipe dependency.
                 target=field.options
                 if target!='Item' and target not in ('Catering Dish','Catering Meal Package','Catering Production Profile','Catering Preparation Method','Catering Menu Accessory'):
                     continue
