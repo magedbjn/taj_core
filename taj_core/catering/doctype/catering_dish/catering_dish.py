@@ -14,6 +14,23 @@ RECIPE_METHODS = {"Full Batch", "Main Material Output", "Total Recipe Load"}
 
 class CateringDish(Document):
     def validate(self):
+        for field in ("serving_qty", "serving_for_qty", "expected_increase_percent",
+                      "workstation_load_qty", "handling_content_qty",
+                      "output_container_capacity_qty", "batch_output_qty_per_batch",
+                      "purchase_pack_qty", "issue_conversion_qty"):
+            if not math.isfinite(flt(self.get(field))):
+                frappe.throw(f"{self.meta.get_label(field)} must be finite.")
+        for row in self.materials or []:
+            for field in ("qty", "for_qty", "full_batch_qty", "full_batch_content_qty",
+                          "purchase_pack_qty", "issue_conversion_qty", "qty_per_output"):
+                if not math.isfinite(flt(row.get(field))):
+                    frappe.throw(f"Recipe Material Row {row.idx}: {row.meta.get_label(field)} must be finite.")
+        if self.production_mode == "Batch Cook" and self.default_production_profile:
+            profile = frappe.get_doc("Catering Production Profile", self.default_production_profile)
+            if not profile.is_active:
+                frappe.throw("Default Production Profile must be active.")
+            if profile.dish and profile.dish != self.name:
+                frappe.throw("Default Production Profile belongs to another dish.")
         if self.production_mode == "Batch Cook" and "[HISTORICAL RECIPE PENDING]" in (self.cooking_instructions or ""):
             self._normalize_process()
             self._set_defaults_and_compatibility()
