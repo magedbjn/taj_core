@@ -1,3 +1,4 @@
+import math
 import frappe
 from frappe.model.document import Document
 from frappe.utils import cint, flt, nowdate
@@ -45,6 +46,16 @@ class CateringMealPlan(Document):
         if not self.menu_template:
             frappe.throw("Menu Template is required.")
 
+        if not frappe.db.get_value("Catering Meal Type", self.meal_type, "is_active"):
+            frappe.throw("Meal Type must be active.")
+        template = frappe.get_doc("Catering Menu Template", self.menu_template)
+        template.check_permission("read")
+        if not template.is_active or (template.meal_type and template.meal_type != self.meal_type):
+            frappe.throw("Menu Template must be active and match Meal Type.")
+        for field in ("person_qty", "actual_person_qty"):
+            value = flt(self.get(field))
+            if not math.isfinite(value) or value < 0 or not value.is_integer():
+                frappe.throw(f"{field} must be a non-negative whole number.")
         if flt(self.person_qty) <= 0 and flt(self.actual_person_qty) <= 0:
             frappe.throw("Person Qty or Actual Person Qty is required.")
 
@@ -72,6 +83,9 @@ class CateringMealPlan(Document):
             if not row.dish:
                 frappe.throw(f"Row #{row.idx}: Dish is required.")
 
+            value = flt(row.person_qty)
+            if not math.isfinite(value) or value < 0 or not value.is_integer():
+                frappe.throw(f"Row #{row.idx}: Person Qty must be a non-negative whole number.")
             if row.dish in seen_dishes:
                 frappe.throw(f"Row #{row.idx}: Dish '{row.dish}' is duplicated in this Meal Plan.")
 
@@ -138,11 +152,12 @@ class CateringMealPlan(Document):
 
     @frappe.whitelist()
     def generate_items_from_template(self):
-        if not self.menu_template:
-            frappe.throw("Menu Template is required.")
-
-        if flt(self.final_person_qty) <= 0:
-            self.set_final_person_qty()
+        self.check_permission("create" if self.is_new() else "write")
+        if self.status in ("Submitted", "Cancelled"):
+            frappe.throw("Cannot regenerate a submitted or cancelled Meal Plan.")
+        self.set_defaults()
+        self.validate_required_fields()
+        self.set_final_person_qty()
 
         template = frappe.get_doc("Catering Menu Template", self.menu_template)
 
@@ -177,6 +192,7 @@ class CateringMealPlan(Document):
 
             self.fetch_dish_details(row)
 
+        self.validate_items()
         self.status = "Generated"
 
         return {
