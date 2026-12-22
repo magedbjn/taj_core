@@ -200,15 +200,18 @@
    "label": "Purchase UOM",
    "options": "UOM",
    "depends_on": "eval:doc.include_in_purchase",
-   "in_list_view": 0
+   "in_list_view": 0,
+   "read_only": 1,
+   "description": "Automatically derived from Item Purchase UOM (or Stock UOM)."
   },
   {
    "fieldname": "purchase_pack_qty",
    "fieldtype": "Float",
    "label": "Base Qty / Purchase UOM",
-   "description": "Base material quantity in one purchase unit. Leave blank when Purchase UOM equals material UOM.",
-   "depends_on": "eval:doc.include_in_purchase && doc.purchase_uom && doc.purchase_uom != doc.uom",
-   "in_list_view": 0
+   "description": "Derived from Item UOM Conversion Details; not a manual input.",
+   "in_list_view": 0,
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "purchase_pack_content_uom",
@@ -251,9 +254,10 @@
    "fieldname": "issue_conversion_qty",
    "fieldtype": "Float",
    "label": "Base Qty / Issue UOM",
-   "description": "Base material quantity in one warehouse issue unit. Leave blank when Issue UOM equals material UOM.",
-   "depends_on": "eval:doc.include_in_warehouse_issue && doc.issue_uom && doc.issue_uom != doc.uom",
-   "in_list_view": 0
+   "description": "Derived from Item UOM Conversion Details; not a manual input.",
+   "in_list_view": 0,
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "issue_conversion_uom",
