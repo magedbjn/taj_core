@@ -8,10 +8,10 @@
  "doctype": "Print Format",
  "font_size": 10,
  "line_breaks": 0,
- "margin_bottom": 8.0,
- "margin_left": 8.0,
- "margin_right": 8.0,
- "margin_top": 8.0,
+ "margin_bottom": 8,
+ "margin_left": 8,
+ "margin_right": 8,
+ "margin_top": 8,
  "module": "Catering",
  "page_number": "Hide",
  "pdf_generator": "wkhtmltopdf",
@@ -24,6 +24,6 @@
  "standard": "Yes",
  "name": "Catering Menu Sheet",
  "doc_type": "Catering Menu",
- "html": "<div class=\"ctg\">\n<div class=\"title\"><span>Catering Menu</span><span class=\"ar\">قائمة التموين</span></div>\n<div class=\"meta\">\n<b>Menu:</b> {{ doc.catering_name }}\n&nbsp; | &nbsp;\n<b>Year:</b> {{ doc.menu_year }}\n&nbsp; | &nbsp;\n<b>Version:</b> {{ doc.version_no }}\n</div>\n<table>\n<thead>\n<tr>\n<th>Period / اليوم</th>\n<th>Meal / الوجبة</th>\n<th>Location / الموقع</th>\n<th>Section / القسم</th>\n<th>Dish / الصنف</th>\n<th>Notes / ملاحظات</th>\n</tr>\n</thead>\n<tbody>\n{% for r in doc.dish_lines %}\n{% if r.show_in_menu_print %}\n<tr>\n<td>{{ r.service_period or '-' }}</td>\n<td>{{ r.meal_type or '-' }}</td>\n<td>{{ (frappe.db.get_value(\"Catering Location\", r.service_location, \"location\") or r.service_location)|e if r.get(\"service_location\") else \"-\" }}</td>\n<td>{{ r.section or '-' }}</td>\n<td class=\"left\"><b>{{ r.dish or r.meal_package or '-' }}</b></td>\n<td>{{ r.notes or '-' }}</td>\n</tr>\n{% endif %}\n{% endfor %}\n</tbody>\n</table>\n</div>",
+ "html": "<div class=\"ctg\">\n<div class=\"title\"><span>Catering Menu</span><span class=\"ar\">قائمة التموين</span></div>\n<div class=\"meta\">\n<b>Menu:</b> {{ doc.catering_name }}\n&nbsp; | &nbsp;\n<b>Year:</b> {{ doc.menu_year }}\n&nbsp; | &nbsp;\n<b>Version:</b> {{ doc.version_no }}\n</div>\n<table>\n<thead>\n<tr>\n<th>Period / اليوم</th>\n<th>Meal / الوجبة</th>\n<th>Location / الموقع</th>\n<th>Section / القسم</th>\n<th>Dish / الصنف</th>\n<th>Notes / ملاحظات</th>\n</tr>\n</thead>\n<tbody>\n{% set groups = {} %}\n{% set section_orders = {} %}\n{% for r in doc.dish_lines %}\n{% set key = (r.service_period or '', r.meal_type or '', r.service_location or '') %}\n{% if key not in groups %}{% set _ = groups.update({key: []}) %}{% endif %}\n{% if r.section not in section_orders %}\n{% set _ = section_orders.update({r.section: (frappe.db.get_value(\"Catering Menu Section\", r.section, \"sort_order\") or 0) if r.section else 999999}) %}\n{% endif %}\n{% set _ = groups[key].append({'row': r, 'section_order': section_orders[r.section]}) %}\n{% endfor %}\n{% for key, rows in groups.items() %}\n{% for entry in rows|sort(attribute='section_order') %}\n{% set r = entry.row %}\n{% if r.show_in_menu_print %}\n<tr>\n<td>{{ r.service_period or '-' }}</td>\n<td>{{ r.meal_type or '-' }}</td>\n<td>{{ (frappe.db.get_value(\"Catering Location\", r.service_location, \"location\") or r.service_location)|e if r.get(\"service_location\") else \"-\" }}</td>\n<td>{{ r.section or '-' }}</td>\n<td class=\"left\"><b>{{ r.dish or r.meal_package or '-' }}</b></td>\n<td>{{ r.notes or '-' }}</td>\n</tr>\n{% endif %}\n{% endfor %}\n{% endfor %}\n</tbody>\n</table>\n</div>",
  "css": ".ctg{font-family:Arial,sans-serif;font-size:10px;color:#172033}.title{display:flex;justify-content:space-between;font-size:17px;font-weight:700;border-bottom:2px solid #334155;padding-bottom:6px;margin-bottom:8px}.meta{background:#f8fafc;padding:7px;margin-bottom:8px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle}th{background:#f1f5f9}.left{text-align:left}.ar{direction:rtl;text-align:right}tr{page-break-inside:avoid}"
 }
