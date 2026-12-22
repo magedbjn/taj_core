@@ -174,14 +174,8 @@ class CateringProductionPlan(Document):
             row["sequence"] = idx
             child = self.append("items", row)
             if row.get("item_code"):
-                from taj_core.catering.services.consolidated_purchase import _material_rule
-
-                if row.get("purchase_required") == 0:
-                    rule = {"required": 0, "purchase_uom": None,
-                            "pack_qty": 0, "content_uom": None, "rounding": "Exact"}
-                else:
-                    rule = _material_rule(self, child)
-                child.purchase_rule_snapshot = json.dumps(rule, sort_keys=True)
+                from taj_core.catering.services.consolidated_purchase import capture_purchase_rule
+                child.purchase_rule_snapshot = json.dumps(capture_purchase_rule(row), sort_keys=True)
 
         self.calculated_on = frappe.utils.now()
         self.calculation_status = "Calculated"
@@ -257,21 +251,8 @@ class CateringProductionPlan(Document):
             child = self.append("items", row)
 
             if row.get("item_code"):
-                if row.get("purchase_required") == 0:
-                    rule = {
-                        "required": 0,
-                        "purchase_uom": None,
-                        "pack_qty": 0,
-                        "content_uom": None,
-                        "rounding": "Exact",
-                    }
-                else:
-                    rule = _material_rule(self, child)
-
-                child.purchase_rule_snapshot = json.dumps(
-                    rule,
-                    sort_keys=True,
-                )
+                from taj_core.catering.services.consolidated_purchase import capture_purchase_rule
+                child.purchase_rule_snapshot = json.dumps(capture_purchase_rule(row), sort_keys=True)
 
         validate_production_snapshot(
             self.person_qty,
