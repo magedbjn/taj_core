@@ -6,6 +6,12 @@ from frappe.utils import cint, getdate, today
 
 class CateringMenu(Document):
     def validate(self):
+        if not (self.catering_name or "").strip():
+            frappe.throw("Catering Name is required.")
+        if cint(self.qty) <= 0:
+            frappe.throw("Quantity must be greater than zero.")
+        if cint(self.menu_year) < 0:
+            frappe.throw("Menu Year cannot be negative.")
         if not cint(self.menu_year):
             self.menu_year = getdate(
                 self.posting_date or today()
@@ -54,10 +60,12 @@ class CateringMenu(Document):
             )
 
     def before_submit(self):
+        if not self.dish_lines:
+            frappe.throw("Menu requires at least one dish line.")
         from taj_core.catering.services.menu_validation import require_menu
         require_menu(self)
 
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def copy_for_new_version(
         self,
         menu_year=None,
