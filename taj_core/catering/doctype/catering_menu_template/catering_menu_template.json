@@ -18,7 +18,8 @@
    "fieldname": "template_name",
    "fieldtype": "Data",
    "label": "Template Name",
-   "unique": 1
+   "unique": 1,
+   "reqd": 1
   },
   {
    "fieldname": "template_name_arabic",
@@ -29,7 +30,8 @@
    "fieldname": "meal_type",
    "fieldtype": "Link",
    "label": "Meal Type",
-   "options": "Catering Meal Type"
+   "options": "Catering Meal Type",
+   "reqd": 1
   },
   {
    "fieldname": "catering_menu_section_section",
@@ -40,7 +42,8 @@
    "fieldname": "items",
    "fieldtype": "Table",
    "label": "Items",
-   "options": "Catering Menu Template Item"
+   "options": "Catering Menu Template Item",
+   "reqd": 1
   },
   {
    "default": "1",
