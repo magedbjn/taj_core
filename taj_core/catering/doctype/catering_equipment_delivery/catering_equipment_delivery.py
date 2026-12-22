@@ -31,6 +31,8 @@ class CateringEquipmentDelivery(Document):
                 )
 
     def on_cancel(self):
+        if frappe.db.exists("Catering Equipment Return", {"delivery": self.name, "docstatus": 1}):
+            frappe.throw(_("Cancel submitted equipment returns before cancelling delivery."))
         serials = sorted({
             row.serial_no
             for row in self.items
