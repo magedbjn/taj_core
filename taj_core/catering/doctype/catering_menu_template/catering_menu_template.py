@@ -23,11 +23,15 @@ class CateringMenuTemplate(Document):
     # -------------------------------------------------------------------------
 
     def validate_required_fields(self):
-        if not self.template_name:
+        if not (self.template_name or '').strip():
             frappe.throw("Template Name is required.")
 
         if not self.meal_type:
             frappe.throw("Meal Type is required.")
+        meal = frappe.get_doc("Catering Meal Type", self.meal_type)
+        meal.check_permission("read")
+        if self.is_active and not cint(meal.is_active):
+            frappe.throw("Meal Type must be active.")
 
     # -------------------------------------------------------------------------
     # Items Validation
@@ -60,15 +64,13 @@ class CateringMenuTemplate(Document):
             if row.include_in_calculation is None:
                 row.include_in_calculation = 1
 
-            if row.print_in_menu is None:
-                row.print_in_menu = 1
-
             self.fetch_dish_details(row)
 
     def fetch_dish_details(self, row):
         if not row.dish:
             return
 
+        frappe.get_doc("Catering Dish", row.dish).check_permission("read")
         dish = frappe.db.get_value(
             "Catering Dish",
             row.dish,
@@ -87,7 +89,7 @@ class CateringMenuTemplate(Document):
         if not dish:
             frappe.throw(f"Row #{row.idx}: Catering Dish '{row.dish}' does not exist.")
 
-        if not cint(dish.is_active):
+        if self.is_active and not cint(dish.is_active):
             frappe.throw(f"Row #{row.idx}: Catering Dish '{row.dish}' is not active.")
 
         row.dish_name = dish.dish_name
@@ -99,4 +101,4 @@ class CateringMenuTemplate(Document):
             row.default_section = dish.default_section
 
         if row.print_in_menu is None:
-            row.print_in_menu = cint(dish.show_in_menu_print or 1)
+            row.print_in_menu = cint(dish.show_in_menu_print)
