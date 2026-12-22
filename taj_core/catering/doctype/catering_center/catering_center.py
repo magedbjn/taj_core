@@ -28,10 +28,29 @@ class CateringCenter(Document):
             self._validate_buffets()
             self._validate_adjustments()
             self._validate_location_splits()
+        if not self.disabled:
+            self._validate_active_masters()
         self.total_base_persons = sum(flt(r.base_persons) for r in (self.clients or []))
         self.total_buffet_persons = sum(flt(r.base_persons) for r in (self.buffets or []))
         if self.buffets and abs(flt(self.total_base_persons) - flt(self.total_buffet_persons)) > 0.0001:
             frappe.throw("Base Persons in Buffets must equal Base Persons in Clients.")
+
+    def _validate_active_masters(self):
+        checks = (
+            ("clients", "client", "Catering Client", "disabled", True),
+            ("buffets", "buffet", "Catering Buffet", "is_active", False),
+            ("location_splits", "location", "Catering Location", "is_active", False),
+        )
+        for table, field, doctype, status_field, inactive_value in checks:
+            for row in self.get(table) or []:
+                name = row.get(field)
+                if not name:
+                    continue
+                status = frappe.db.get_value(doctype, name, status_field)
+                if status is None or bool(status) == inactive_value:
+                    frappe.throw(
+                        f"{doctype} {name} is missing or inactive (row {row.idx})."
+                    )
 
     def _validate_clients(self):
         seen=set()
