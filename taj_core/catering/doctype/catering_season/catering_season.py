@@ -9,6 +9,10 @@ from frappe.utils import cint, getdate
 
 class CateringSeason(Document):
     def validate(self):
+        if not (self.season_name or '').strip():
+            frappe.throw(_('Season Name is required.'))
+        if cint(self.sort_order) < 0 or cint(self.hijri_year) < 0:
+            frappe.throw(_('Sort Order and Hijri Year cannot be negative.'))
         start = getdate(self.start_date) if self.start_date else None
         end = getdate(self.end_date) if self.end_date else None
         if start and end and start > end:
@@ -16,6 +20,8 @@ class CateringSeason(Document):
 
         sequences = set()
         for row in self.service_days or []:
+            if not row.service_period:
+                frappe.throw(_('Row {0}: Service Period is required.').format(row.idx))
             sequence = cint(row.sequence)
             if sequence <= 0:
                 frappe.throw(_("Row {0}: Sequence must be positive.").format(row.idx))
