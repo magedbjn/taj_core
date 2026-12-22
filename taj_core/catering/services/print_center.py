@@ -4,7 +4,6 @@ from pypdf import PdfWriter
 
 FORMATS = {
     "Kitchen": ("Catering Production Sheet",),
-    "Buffets": ("Catering Distribution Sheet",),
     "Sites": ("Catering Distribution Sheet",),
     "Warehouse": ("Catering Warehouse Issue Sheet",),
     "Manager": ("Catering Beneficiary Distribution", "Catering Distribution Sheet"),
@@ -27,15 +26,32 @@ def download(center, mode="All"):
     )
     if not plans:
         frappe.throw("No calculated production plans available.")
+    documents = []
+    for entry in plans:
+        doc = frappe.get_doc("Catering Production Plan", entry.name)
+        doc.check_permission("read")
+        if not frappe.has_permission(doc.doctype, "print", doc=doc):
+            frappe.throw("Print permission required.", frappe.PermissionError)
+        documents.append(doc)
     writer = PdfWriter()
     for fmt in FORMATS[mode]:
-        for entry in plans:
-            doc = frappe.get_doc("Catering Production Plan", entry.name)
-            doc.check_permission("read")
-            if not frappe.has_permission(doc.doctype, "print", doc=doc):
-                frappe.throw("Print permission required.", frappe.PermissionError)
-            html = frappe.get_print(doc.doctype, doc.name, print_format=fmt, doc=doc)
-            get_pdf(html, output=writer)
+        if fmt == "Catering Distribution Sheet":
+            locations = sorted({row.location or "" for doc in documents
+                                for row in doc.items if row.output_qty})
+            for location in locations:
+                for doc in documents:
+                    rows = [row for row in doc.items if (row.location or "") == location]
+                    if not any(row.output_qty for row in rows):
+                        continue
+                    # Detached print document; never save the filtered rows.
+                    view = frappe.get_doc(doc.as_dict())
+                    view.set("items", [row.as_dict() for row in rows])
+                    html = frappe.get_print(doc.doctype, doc.name, print_format=fmt, doc=view)
+                    get_pdf(html, output=writer)
+        else:
+            for doc in documents:
+                html = frappe.get_print(doc.doctype, doc.name, print_format=fmt, doc=doc)
+                get_pdf(html, output=writer)
     frappe.local.response.filename = f"{center}-{mode}.pdf"
     frappe.local.response.filecontent = writer.write_to_bytes() if hasattr(writer, "write_to_bytes") else _bytes(writer)
     frappe.local.response.type = "pdf"
