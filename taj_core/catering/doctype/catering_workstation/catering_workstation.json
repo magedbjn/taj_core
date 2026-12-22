@@ -1,0 +1,58 @@
+{
+ "doctype": "DocType",
+ "name": "Catering Workstation",
+ "module": "Catering",
+ "engine": "InnoDB",
+ "autoname": "field:workstation",
+ "naming_rule": "By fieldname",
+ "track_changes": 1,
+ "field_order": [
+  "workstation",
+  "capacity_qty",
+  "capacity_uom",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "workstation",
+   "fieldtype": "Link",
+   "options": "Workstation",
+   "label": "Workstation",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "capacity_qty",
+   "fieldtype": "Float",
+   "label": "Capacity / Run",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "capacity_uom",
+   "fieldtype": "Link",
+   "options": "UOM",
+   "label": "Capacity UOM",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ]
+}
