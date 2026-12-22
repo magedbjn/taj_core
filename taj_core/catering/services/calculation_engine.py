@@ -365,6 +365,17 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         raise ValueError("Adjusted person quantity must be finite")
 
     mode = PROCESS_ALIASES.get(_val(dish, "production_mode") or "", _val(dish, "production_mode") or "No Kitchen")
+    # Resolve current equipment capacity on every calculation, not from saved dish values.
+    if mode in {"Heat / Reheat", "Cook / Steam"} or (
+        mode == "Batch Cook" and not (profile_name or _val(dish, "default_production_profile"))
+        and _recipe_method(dish) in {"Main Material Output", "Total Recipe Load"}
+    ):
+        from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
+        expected = (_val(dish, "handling_uom") if mode == "Heat / Reheat" else
+                    _val(dish, "output_uom") if mode == "Cook / Steam" or _recipe_method(dish) == "Main Material Output" else None)
+        qty, uom = get_capacity(_val(dish, "default_workstation"), expected)
+        dish = dict(dish) if isinstance(dish, dict) else dish.as_dict()
+        dish.update(workstation_load_qty=qty, workstation_load_uom=uom)
     flow = "Direct Item" if mode == "No Kitchen" else "Produced Dish"
     result = {
         "dish": _val(dish, "name") or _val(dish, "dish_name"), "dish_name": _val(dish, "dish_name"),
