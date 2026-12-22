@@ -43,7 +43,7 @@ def problems(menu):
                 if doc.doctype == 'Catering Production Profile' and field.fieldname == 'dish':
                     continue  # Ownership back-reference, not a recipe dependency.
                 target=field.options
-                if target!='Item' and target not in ('Catering Dish','Catering Meal Package','Catering Production Profile','Catering Preparation Method','Catering Menu Accessory'):
+                if target!='Item' and target not in ('Catering Dish','Catering Meal Package','Catering Production Profile','Catering Preparation Method'):
                     continue
                 ref=(target,value)
                 if ref not in cache:
