@@ -22,14 +22,17 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Equipment",
-   "options": "Catering Equipment"
+   "options": "Catering Equipment",
+   "reqd": 1,
+   "read_only": 1
   },
   {
    "fetch_from": "equipment.equipment_name_arabic",
    "fieldname": "equipment_name_arabic",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Equipment Name Arabic"
+   "label": "Equipment Name Arabic",
+   "read_only": 1
   },
   {
    "default": "0",
@@ -67,13 +70,15 @@
    "fieldname": "return_qty",
    "fieldtype": "Int",
    "in_list_view": 1,
-   "label": "Return Qty"
+   "label": "Return Qty",
+   "reqd": 1
   },
   {
    "fieldname": "delivery_item",
    "fieldtype": "Data",
    "label": "Delivery Item",
-   "read_only": 1
+   "read_only": 1,
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
