@@ -27,13 +27,15 @@
    "default": "Today",
    "fieldname": "posting_date",
    "fieldtype": "Date",
-   "label": "Posting Date"
+   "label": "Posting Date",
+   "reqd": 1
   },
   {
    "fieldname": "delivery",
    "fieldtype": "Link",
    "label": "Delivery",
-   "options": "Catering Equipment Delivery"
+   "options": "Catering Equipment Delivery",
+   "reqd": 1
   },
   {
    "fetch_from": "delivery.center",
@@ -46,13 +48,15 @@
   {
    "fieldname": "returned_by_name",
    "fieldtype": "Data",
-   "label": "Returned By Name"
+   "label": "Returned By Name",
+   "reqd": 1
   },
   {
    "fieldname": "received_by",
    "fieldtype": "Link",
    "label": "Received By",
-   "options": "User"
+   "options": "User",
+   "reqd": 1
   },
   {
    "fieldname": "section_break_uklw",
@@ -62,7 +66,8 @@
    "fieldname": "items",
    "fieldtype": "Table",
    "label": "Items",
-   "options": "Catering Equipment Return Item"
+   "options": "Catering Equipment Return Item",
+   "reqd": 1
   },
   {
    "fieldname": "amended_from",
@@ -96,7 +101,10 @@
    "report": 1,
    "role": "System Manager",
    "share": 1,
-   "write": 1
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   }
  ],
  "row_format": "Dynamic",
