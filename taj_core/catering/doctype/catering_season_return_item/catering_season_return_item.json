@@ -26,7 +26,8 @@
    "fieldtype": "Float",
    "label": "Qty",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "non_negative": 1
   },
   {
    "fieldname": "uom",
@@ -55,13 +56,15 @@
    "fieldname": "conversion_factor",
    "fieldtype": "Float",
    "label": "Conversion Factor",
-   "read_only": 1
+   "read_only": 1,
+   "non_negative": 1
   },
   {
    "fieldname": "stock_qty",
    "fieldtype": "Float",
    "label": "Stock Qty",
-   "read_only": 1
+   "read_only": 1,
+   "non_negative": 1
   }
  ],
  "permissions": [],
