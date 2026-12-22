@@ -1,4 +1,5 @@
 import json
+import math
 
 import frappe
 
@@ -15,6 +16,9 @@ class CateringProductionPlan(Document):
     def validate(self):
         if not self.center:
             frappe.throw("Center is required.")
+
+        if not math.isfinite(flt(self.person_qty)) or flt(self.person_qty) < 0:
+            frappe.throw("Person Qty must be finite and non-negative.")
 
         if self.get("demand_mode") == "Beneficiary":
             from taj_core.catering.services.production_snapshot import (
@@ -33,10 +37,14 @@ class CateringProductionPlan(Document):
     @frappe.whitelist()
     def generate_plan(self):
         from taj_core.catering.services.menu_validation import require_menu
-        require_menu(self.catering_menu)
         self.check_permission(
             "create" if self.is_new() else "write"
         )
+        center = frappe.get_doc("Catering Center", self.center)
+        center.check_permission("read")
+        if center.disabled:
+            frappe.throw("Cannot calculate production for a disabled center.")
+        require_menu(self.catering_menu)
 
         if int(self.get("docstatus") or 0) != 0:
             frappe.throw(
@@ -85,7 +93,7 @@ class CateringProductionPlan(Document):
             demand.get("effective_persons")
         )
 
-        if person_qty <= 0:
+        if not math.isfinite(person_qty) or person_qty <= 0:
             frappe.throw(
                 "Effective persons must be greater than zero."
             )
