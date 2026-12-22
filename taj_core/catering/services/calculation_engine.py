@@ -314,6 +314,26 @@ def _workstation_cycle(dish, quantity, uom):
     return None
 
 
+def _refresh_recipe_material_uoms(dish):
+    """Resolve current Item conversions on a detached calculation document."""
+    from taj_core.catering.services.purchase_requirements import item_uom_ratio
+
+    for row in _val(dish, "materials") or []:
+        item = frappe.get_doc("Item", _val(row, "material_item"))
+        item.check_permission("read")
+        if item.disabled:
+            raise ValueError(f"Disabled recipe material: {item.name}")
+        base = _val(row, "uom")
+        if int(flt(_val(row, "include_in_purchase", 1))):
+            row.purchase_uom = item.purchase_uom or item.stock_uom
+            row.purchase_pack_qty = float(item_uom_ratio(item, base, row.purchase_uom))
+            row.purchase_pack_content_uom = base
+        if int(flt(_val(row, "include_in_warehouse_issue", 1))):
+            row.issue_uom = _val(row, "issue_uom") or base
+            row.issue_conversion_qty = float(item_uom_ratio(item, base, row.issue_uom))
+            row.issue_conversion_uom = base
+
+
 def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None, demand_factor=1.0):
     if "[HISTORICAL RECIPE PENDING]" in (_val(dish, "cooking_instructions") or ""):
         raise ValueError("Historical recipe requires operational approval: " + str(_val(dish, "dish_name")))
@@ -344,6 +364,9 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         selected_profile = profile_name or _val(dish, "default_production_profile")
         if selected_profile:
             return _calculate_batch_dish(dish, person_qty, selected_profile)
+        import copy
+        dish = copy.deepcopy(dish)
+        _refresh_recipe_material_uoms(dish)
         method = _recipe_method(dish)
         if method == "Total Recipe Load":
             return _calculate_partial_batch_dish(dish, person_qty)
