@@ -2,7 +2,7 @@ frappe.ui.form.on("Catering Production Plan", {
   refresh(frm) {
     if (frm.is_new()) return;
 
-    if (frm.doc.docstatus === 0) {
+    if (frm.doc.docstatus === 0 && frm.perm[0]?.write) {
       frm.add_custom_button(__("Generate Plan"), () => {
         if (frm.is_dirty()) {
           frappe.msgprint(
@@ -28,6 +28,7 @@ frappe.ui.form.on("Catering Production Plan", {
         __("Purchase")
       );
     } else if (
+      frm.doc.docstatus !== 2 && frm.perm[0]?.write &&
       ["Calculated", "Reviewed"].includes(
         frm.doc.calculation_status
       )
@@ -65,6 +66,7 @@ frappe.ui.form.on("Catering Production Plan", {
 
   center(frm) {
     if (!frm.doc.center) return;
+    const selectedCenter = frm.doc.center;
 
     frappe.db
       .get_value(
@@ -74,6 +76,7 @@ frappe.ui.form.on("Catering Production Plan", {
       )
       .then((r) => {
         if (
+          frm.doc.center === selectedCenter &&
           r.message &&
           r.message.catering_menu &&
           !frm.doc.catering_menu
