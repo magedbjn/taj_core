@@ -13,10 +13,8 @@ def resolve_issue_unit(default, explicit, factors, content_qty, content_uom, pur
     # Historical labels are not conversion factors or mandatory packaging.
     if explicit:
         unit = explicit
-    elif default in ('Carton', 'Bag'):
-        unit = purchase_uom or stock_uom
     else:
-        unit = default or recipe_uom or stock_uom
+        unit = default or stock_uom
     if unit not in factors:
         raise ValueError('Missing issue conversion: '+str(unit))
     return unit
@@ -64,7 +62,7 @@ def preview(contexts, issue_units=None):
                     amount = required_stock_quantity(persons, qty, base, dish.expected_increase_percent, f[uom])
                     # Preserve explicit rounding; alternative packs require whole units only when configured.
                     if rounding not in (None,'','Exact','Round Up'): raise ValueError('Unsupported issue rounding: '+str(rounding))
-                    whole=bool(frappe.db.get_value('UOM',unit,'must_be_whole_number')) or (not issue_units.get(code) and default not in ('Carton', 'Bag') and unit==(default or uom) and rounding=='Round Up')
+                    whole=bool(frappe.db.get_value('UOM',unit,'must_be_whole_number')) or (not issue_units.get(code) and unit==(default or item.stock_uom) and rounding=='Round Up')
                     totals[(key,code,unit,whole)]+=amount
                     trace.append(dict(context=key,line=line.name,item=code,required_stock_qty=str(amount)))
                 except (ValueError,KeyError,ArithmeticError) as e: blockers.append([line.name,code,str(e)])
