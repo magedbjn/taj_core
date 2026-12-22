@@ -7,10 +7,48 @@ from frappe.utils import flt
 class CateringProductionProfile(Document):
     def validate(self):
         for field in ("driver_serving_qty", "driver_serving_for_qty", "driver_batch_qty",
-                      "driver_pack_content_qty", "output_qty_per_batch", "duration_minutes"):
+                      "driver_pack_content_qty", "output_qty_per_batch", "duration_minutes",
+                      "driver_purchase_content_qty", "driver_issue_content_qty"):
             value = flt(self.get(field))
             if not math.isfinite(value) or value < 0:
                 frappe.throw(f"{self.meta.get_label(field)} must be finite and non-negative.")
+        if not (self.profile_name or "").strip():
+            frappe.throw("Profile Name is required.")
+        if not math.isfinite(flt(self.temperature)):
+            frappe.throw("Temperature must be finite.")
+        if self.driver_serving_for_uom != "Person":
+            frappe.throw("Driver serving basis must be Person.")
+        for row in self.materials or []:
+            for field in ("qty_per_batch", "purchase_content_qty", "issue_content_qty"):
+                value = flt(row.get(field))
+                if not math.isfinite(value) or value < 0:
+                    frappe.throw(f"Row {row.idx}: {field} must be finite and non-negative.")
+            if flt(row.qty_per_batch) <= 0 or not row.material_item or not row.uom:
+                frappe.throw(f"Row {row.idx}: Material, positive batch quantity and UOM are required.")
+            item = frappe.get_doc("Item", row.material_item)
+            item.check_permission("read")
+            if self.is_active and item.disabled:
+                frappe.throw(f"Row {row.idx}: Material Item is disabled.")
+            for prefix in ("purchase", "issue"):
+                if row.get("include_in_" + prefix):
+                    target = row.get(prefix + "_uom")
+                    if target and target != row.uom and (
+                        flt(row.get(prefix + "_content_qty")) <= 0
+                        or row.get(prefix + "_content_uom") != row.uom
+                    ):
+                        frappe.throw(f"Row {row.idx}: Invalid {prefix} package conversion.")
+        for prefix in ("purchase", "issue"):
+            target = self.get("driver_" + prefix + "_uom")
+            if target and target != self.driver_serving_uom and (
+                flt(self.get("driver_" + prefix + "_content_qty")) <= 0
+                or self.get("driver_" + prefix + "_content_uom") != self.driver_serving_uom
+            ):
+                frappe.throw(f"Invalid driver {prefix} package conversion.")
+        if self.driver_item:
+            item = frappe.get_doc("Item", self.driver_item)
+            item.check_permission("read")
+            if self.is_active and item.disabled:
+                frappe.throw("Driver Item is disabled.")
         if self.is_default and not self.is_active:
             frappe.throw("An inactive profile cannot be the default.")
         if self.is_default and not self.dish:
