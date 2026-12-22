@@ -9,6 +9,8 @@ def execute(filters=None):
     item, uom = filters.get("item"), filters.get("uom")
     if not item or not uom:
         frappe.throw(_("Select an item and a unit of measure."))
+    frappe.get_doc('Item', item).check_permission('read')
+    frappe.get_doc('UOM', uom).check_permission('read')
     conditions = {"season_type": filters["season_type"]} if filters.get("season_type") else {}
     seasons = frappe.get_list("Catering Season", filters=conditions,
                               fields=["name", "start_date"], order_by="start_date asc, name asc",
