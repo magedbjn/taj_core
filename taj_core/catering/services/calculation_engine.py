@@ -303,6 +303,17 @@ def _row(kind, dish, **kw):
     return d
 
 
+def _workstation_cycle(dish, quantity, uom):
+    """Calculate cycles consistently for heating and steaming."""
+    capacity = flt(_val(dish, "workstation_load_qty"))
+    capacity_uom = _val(dish, "workstation_load_uom")
+    if not math.isfinite(capacity) or capacity < 0:
+        raise ValueError("Invalid workstation capacity.")
+    if capacity > 0 and quantity > 0 and capacity_uom == uom:
+        return math.ceil(quantity / capacity - EPS), capacity, capacity_uom
+    return None
+
+
 def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None, demand_factor=1.0):
     if "[HISTORICAL RECIPE PENDING]" in (_val(dish, "cooking_instructions") or ""):
         raise ValueError("Historical recipe requires operational approval: " + str(_val(dish, "dish_name")))
@@ -396,11 +407,9 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
                 output_uom = ou
                 if int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1)):
                     production_qty = output_qty * cap_qty
-        load_cap = flt(_val(dish, "workstation_load_qty"))
-        load_uom = _val(dish, "workstation_load_uom")
-        if load_cap > 0 and handling_qty > 0 and load_uom == handling_uom:
-            runs = math.ceil(handling_qty / load_cap - EPS)
-            batch_size, batch_uom = load_cap, load_uom
+        cycle = _workstation_cycle(dish, handling_qty, handling_uom)
+        if cycle:
+            runs, batch_size, batch_uom = cycle
 
     elif mode in {"Preparation Only", "Cook / Steam"}:
         ou = _val(dish, "output_uom"); cap_qty = flt(_val(dish, "output_container_capacity_qty")); cap_uom = _val(dish, "output_container_capacity_uom")
@@ -411,10 +420,9 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
             output_uom = ou
             production_qty = output_qty * cap_qty if full else effective
         if mode == "Cook / Steam":
-            load_cap = flt(_val(dish, "workstation_load_qty")); load_uom = _val(dish, "workstation_load_uom")
-            if load_cap > 0 and output_qty > 0 and load_uom == output_uom:
-                runs = math.ceil(output_qty / load_cap - EPS)
-                batch_size, batch_uom = load_cap, load_uom
+            cycle = _workstation_cycle(dish, output_qty, output_uom)
+            if cycle:
+                runs, batch_size, batch_uom = cycle
 
     purchase, issue = _dish_packaging(dish, production_qty, su)
     result["runs"] = runs; result["output_qty"] = output_qty; result["output_uom"] = output_uom
