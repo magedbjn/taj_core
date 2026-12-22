@@ -33,30 +33,6 @@ frappe.ui.form.on("Catering Menu Template Item", {
 
   dish(frm, cdt, cdn) {
     fetch_dish_details(frm, cdt, cdn);
-  },
-
-  is_required(frm, cdt, cdn) {
-    const row = locals[cdt][cdn];
-
-    if (!row) return;
-
-    if (!cint(row.is_required)) {
-      frappe.model.set_value(cdt, cdn, "include_in_calculation", 0);
-    }
-  },
-
-  include_in_calculation(frm, cdt, cdn) {
-    const row = locals[cdt][cdn];
-
-    if (!row) return;
-
-    if (cint(row.include_in_calculation) && !cint(row.is_required)) {
-      // مسموح: يمكن أن يكون الصنف غير إلزامي لكنه يدخل في الحساب إذا اختاره المستخدم
-    }
-  },
-
-  print_in_menu(frm, cdt, cdn) {
-    // لا يوجد منطق إلزامي الآن
   }
 });
 
@@ -200,9 +176,7 @@ function fetch_dish_details(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "dish_type", dish.dish_type || "");
     frappe.model.set_value(cdt, cdn, "supply_mode", dish.supply_mode || "");
 
-    if (!row.default_section && dish.default_section) {
-      frappe.model.set_value(cdt, cdn, "default_section", dish.default_section);
-    }
+    frappe.model.set_value(cdt, cdn, "default_section", dish.default_section || "");
 
     if (dish.show_in_menu_print !== undefined && dish.show_in_menu_print !== null) {
       frappe.model.set_value(cdt, cdn, "print_in_menu", cint(dish.show_in_menu_print));
@@ -218,6 +192,7 @@ function clear_dish_details(cdt, cdn) {
   frappe.model.set_value(cdt, cdn, "dish_name_arabic", "");
   frappe.model.set_value(cdt, cdn, "dish_type", "");
   frappe.model.set_value(cdt, cdn, "supply_mode", "");
+  frappe.model.set_value(cdt, cdn, "default_section", "");
 }
 
 
@@ -268,9 +243,5 @@ function validate_child_rows(frm) {
       frappe.throw(__("Row #{0}: Dish is required.", [row.idx]));
     }
 
-    if (!row.dish_name) {
-      // في حال fetch_from لم يعمل لأي سبب
-      frappe.throw(__("Row #{0}: Dish Name was not fetched. Please reselect the Dish.", [row.idx]));
-    }
   });
 }
