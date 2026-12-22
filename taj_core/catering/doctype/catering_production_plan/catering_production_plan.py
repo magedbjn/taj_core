@@ -20,6 +20,15 @@ class CateringProductionPlan(Document):
         if not math.isfinite(flt(self.person_qty)) or flt(self.person_qty) < 0:
             frappe.throw("Person Qty must be finite and non-negative.")
 
+        for row in self.items or []:
+            for field in ("base_demand_qty", "effective_demand_qty", "production_qty", "purchase_qty", "issue_qty", "batch_size", "runs", "output_qty", "exact_qty", "receiving_qty", "cooking_time_minutes"):
+                value = flt(row.get(field))
+                if not math.isfinite(value) or value < 0:
+                    frappe.throw(f"Row {row.idx}: {field} must be finite and non-negative.")
+            for field in ("increase_qty", "rounding_difference_qty", "temperature_c"):
+                if not math.isfinite(flt(row.get(field))):
+                    frappe.throw(f"Row {row.idx}: {field} must be finite.")
+
         if self.get("demand_mode") == "Beneficiary":
             from taj_core.catering.services.production_snapshot import (
                 validate_production_snapshot,
@@ -664,7 +673,9 @@ class CateringProductionPlan(Document):
                 row.purchase_qty
             )
 
-            if purchase_qty <= 0:
+            if not math.isfinite(purchase_qty) or purchase_qty < 0:
+                frappe.throw(f"Row {row.idx}: Invalid purchase quantity.")
+            if purchase_qty == 0:
                 continue
 
             if not row.item_code:
@@ -678,6 +689,9 @@ class CateringProductionPlan(Document):
                 row.item_code,
             )
 
+            item.check_permission("read")
+            if item.disabled:
+                frappe.throw(f"Item {row.item_code} is disabled.")
             if not int(
                 flt(
                     item.get(
@@ -796,7 +810,7 @@ class CateringProductionPlan(Document):
         self.reload()
         self.check_permission("write")
 
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def create_material_request(self):
         """
         Create one ERPNext Purchase Material Request from the calculated
@@ -806,7 +820,6 @@ class CateringProductionPlan(Document):
         Customer, Tax, Item, UOM and Warehouse masters are never modified.
         """
         from taj_core.catering.services.menu_validation import require_menu
-        require_menu(self.catering_menu)
         if self.is_new():
             frappe.throw(
                 "Save the Production Plan before creating "
@@ -814,6 +827,10 @@ class CateringProductionPlan(Document):
             )
 
         self._lock_for_purchase()
+        require_menu(self.catering_menu)
+        if int(self.docstatus or 0) == 2:
+            frappe.throw("Cannot create a Material Request for a cancelled plan.")
+        self.validate()
 
         if self.calculation_status not in {
             "Calculated",
@@ -1027,6 +1044,8 @@ class CateringProductionPlan(Document):
         )
 
         value = flt(value)
+        if not math.isfinite(value) or not math.isfinite(scope_base_qty):
+            frappe.throw("Dish Adjustment must be finite.")
 
         if adjustment_type == "Percentage":
             return max(
