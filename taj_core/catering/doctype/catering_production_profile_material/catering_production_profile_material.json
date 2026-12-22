@@ -75,19 +75,27 @@
    "fieldname": "purchase_uom",
    "fieldtype": "Link",
    "label": "Purchase UOM",
-   "options": "UOM"
+   "options": "UOM",
+   "read_only": 1,
+   "description": "Automatically derived from Item Purchase UOM or Stock UOM."
   },
   {
    "fieldname": "purchase_content_qty",
    "fieldtype": "Float",
    "label": "Base Qty in 1 Purchase UOM",
-   "non_negative": 1
+   "non_negative": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "purchase_content_uom",
    "fieldtype": "Link",
    "label": "Purchase Content UOM",
-   "options": "UOM"
+   "options": "UOM",
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "purchase_rounding",
@@ -110,13 +118,19 @@
    "fieldname": "issue_content_qty",
    "fieldtype": "Float",
    "label": "Base Qty in 1 Issue UOM",
-   "non_negative": 1
+   "non_negative": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "issue_content_uom",
    "fieldtype": "Link",
    "label": "Issue Content UOM",
-   "options": "UOM"
+   "options": "UOM",
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "issue_rounding",
