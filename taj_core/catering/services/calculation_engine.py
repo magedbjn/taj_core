@@ -300,16 +300,18 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         raise ValueError("Historical recipe requires operational approval: " + str(_val(dish, "dish_name")))
     person_qty = flt(person_qty)
     demand_factor = flt(demand_factor)
-    if person_qty < 0:
-        raise ValueError("Person Qty cannot be negative")
-    if demand_factor < 0:
-        raise ValueError("Demand Factor cannot be negative")
+    if not math.isfinite(person_qty) or person_qty < 0:
+        raise ValueError("Person Qty must be finite and non-negative")
+    if not math.isfinite(demand_factor) or demand_factor < 0:
+        raise ValueError("Demand Factor must be finite and non-negative")
 
     # Dish adjustments are converted to an equivalent demand factor
     # before any production, material, packaging, run or output
     # calculation. This keeps the complete downstream pipeline
     # internally consistent.
     person_qty = person_qty * demand_factor
+    if not math.isfinite(person_qty):
+        raise ValueError("Adjusted person quantity must be finite")
 
     mode = PROCESS_ALIASES.get(_val(dish, "production_mode") or "", _val(dish, "production_mode") or "No Kitchen")
     flow = "Direct Item" if mode == "No Kitchen" else "Produced Dish"
@@ -1011,6 +1013,10 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     if not profile_name:
         return _calculate_inline_batch_dish(dish, person_qty)
     profile = frappe.get_doc("Catering Production Profile", profile_name)
+    if not profile.is_active:
+        raise ValueError("Production Profile must be active")
+    if profile.dish and profile.dish != _val(dish, "name"):
+        raise ValueError("Production Profile belongs to another dish")
     sq = flt(profile.driver_serving_qty)
     sfq = flt(profile.driver_serving_for_qty) or 1
     su = profile.driver_serving_uom
