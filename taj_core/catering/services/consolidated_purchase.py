@@ -29,122 +29,36 @@ def _material_rule(
         except (ValueError, TypeError):
             frappe.throw(f"Plan {plan.name}, row #{row.idx}: invalid purchase rule snapshot.")
 
-    if not row.dish:
-        frappe.throw(
-            f"Plan {plan.name}, row #{row.idx}: "
-            "Dish is required for purchase aggregation."
-        )
-
-    dish = frappe.get_doc(
-        "Catering Dish",
-        row.dish,
+    frappe.throw(
+        f"Plan {plan.name}, row #{row.idx}: missing purchase rule snapshot. "
+        "Recalculate the Production Plan before purchasing."
     )
 
-    if row.row_kind == "Direct Item":
-        return {
-            "required":
-                int(
-                    flt(
-                        dish.get(
-                            "purchase_required"
-                        )
-                    )
-                ),
-            "purchase_uom":
-                dish.get(
-                    "purchase_uom"
-                )
-                or row.purchase_uom,
-            "pack_qty":
-                flt(
-                    dish.get(
-                        "purchase_pack_qty"
-                    )
-                ),
-            "content_uom":
-                dish.get(
-                    "purchase_pack_content_uom"
-                ),
-            "rounding":
-                dish.get(
-                    "purchase_rounding"
-                )
-                or "Exact",
-        }
 
-    matches = []
+def capture_purchase_rule(row):
+    """Capture the actual calculation UOM and its Item conversion."""
+    from taj_core.catering.services.purchase_requirements import item_uom_ratio
 
-    for material in (
-        dish.get("materials")
-        or []
-    ):
-        if (
-            material.get(
-                "material_item"
-            )
-            != row.item_code
-        ):
-            continue
-
-        purchase_uom = (
-            material.get(
-                "purchase_uom"
-            )
-            or material.get("uom")
-        )
-
-        if (
-            row.purchase_uom
-            and purchase_uom
-            and row.purchase_uom
-            != purchase_uom
-        ):
-            continue
-
-        matches.append(
-            material
-        )
-
-    if len(matches) != 1:
-        frappe.throw(
-            f"Plan {plan.name}, Dish {row.dish}, "
-            f"Item {row.item_code}: expected exactly "
-            "one purchase material rule."
-        )
-
-    material = matches[0]
-
-    return {
-        "required":
-            int(
-                flt(
-                    material.get(
-                        "include_in_purchase"
-                    )
-                )
-            ),
-        "purchase_uom":
-            material.get(
-                "purchase_uom"
-            )
-            or material.get("uom")
-            or row.purchase_uom,
-        "pack_qty":
-            flt(
-                material.get(
-                    "purchase_pack_qty"
-                )
-            ),
-        "content_uom":
-            material.get(
-                "purchase_pack_content_uom"
-            ),
-        "rounding":
-            material.get(
-                "purchase_rounding"
-            )
-            or "Exact",
-    }
+    if row.get("purchase_required") == 0 or not row.get("purchase_uom"):
+        return {"required": 0, "purchase_uom": None, "pack_qty": 0,
+                "content_uom": None, "rounding": "Exact"}
+    item = frappe.get_doc("Item", row["item_code"])
+    item.check_permission("read")
+    target = item.purchase_uom or item.stock_uom
+    if row["purchase_uom"] != target:
+        frappe.throw(f"Item {item.name}: calculated Purchase UOM differs from Item.")
+    base = row.get("production_uom") or row.get("demand_uom")
+    rule = row.get("purchase_rule_snapshot")
+    if rule:
+        rounding = json.loads(rule)["rounding"]
+    else:
+        display = row.get("purchase_rule") or ""
+        rounding = next((x for x in ("Nearest Whole", "Round Up", "Half Round", "Round Down", "Exact") if x in display), None)
+        if rounding is None:
+            frappe.throw(f"Item {item.name}: missing calculated purchase rounding.")
+    return {"required": 1, "purchase_uom": target,
+            "pack_qty": float(item_uom_ratio(item, base, target)),
+            "content_uom": base, "rounding": rounding}
 
 
 def _base_requirement(row):
@@ -220,9 +134,9 @@ def build_consolidated_requirement(
                     "Purchase UOM is missing."
                 )
 
-            pack_qty = flt(
-                rule["pack_qty"]
-            )
+            if requested_uom != rule["purchase_uom"]:
+                frappe.throw(f"Plan {plan.name}, Item {row.item_code}: purchase snapshot UOM mismatch.")
+            pack_qty = flt(rule["pack_qty"])
 
             if not math.isfinite(pack_qty) or pack_qty < 0:
                 frappe.throw("Invalid purchase package quantity.")
