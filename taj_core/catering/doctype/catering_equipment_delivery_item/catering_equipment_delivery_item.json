@@ -21,7 +21,8 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Equipment",
-   "options": "Catering Equipment"
+   "options": "Catering Equipment",
+   "reqd": 1
   },
   {
    "fetch_from": "equipment.equipment_name_arabic",
