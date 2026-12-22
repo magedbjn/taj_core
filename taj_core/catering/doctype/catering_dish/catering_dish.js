@@ -184,7 +184,6 @@ function sync_material_row(frm, cdt, cdn) {
     if (!row.issue_rounding) frappe.model.set_value(cdt, cdn, "issue_rounding", operational ? "Nearest Whole" : "Exact");
 
     if (row.uom && row.include_in_purchase) {
-        if (!row.purchase_uom) frappe.model.set_value(cdt, cdn, "purchase_uom", row.uom);
         frappe.model.set_value(cdt, cdn, "purchase_pack_content_uom", row.uom);
     }
     if (row.uom && row.include_in_warehouse_issue) {
@@ -195,6 +194,12 @@ function sync_material_row(frm, cdt, cdn) {
 
 
 frappe.ui.form.on("Catering Dish", {
+    setup(frm) {
+        frm.set_query("issue_uom", "materials", (doc, cdt, cdn) => ({
+            query: "erpnext.controllers.queries.get_item_uom_query",
+            filters: { item_code: locals[cdt][cdn].material_item || "" }
+        }));
+    },
     refresh(frm) {
         apply_batch_ui(frm);
         if (!frm.is_new()) {
@@ -303,6 +308,19 @@ frappe.ui.form.on("Catering Dish Material", {
             frappe.model.set_value(cdt, cdn, "purchase_rounding", "Nearest Whole");
             frappe.model.set_value(cdt, cdn, "issue_rounding", "Nearest Whole");
         }
+        sync_material_row(frm, cdt, cdn);
+    },
+    async material_item(frm, cdt, cdn) {
+        const row = locals[cdt][cdn];
+        const code = row.material_item;
+        await frappe.model.set_value(cdt, cdn, "purchase_uom", "");
+        await frappe.model.set_value(cdt, cdn, "issue_uom", "");
+        if (!code) return;
+        const result = await frappe.db.get_value("Item", code, ["purchase_uom", "stock_uom"]);
+        if (locals[cdt]?.[cdn]?.material_item !== code) return;
+        const item = result.message || {};
+        await frappe.model.set_value(cdt, cdn, "purchase_uom", item.purchase_uom || item.stock_uom || "");
+        await frappe.model.set_value(cdt, cdn, "issue_uom", item.stock_uom || "");
         sync_material_row(frm, cdt, cdn);
     },
     material_role(frm, cdt, cdn) { sync_material_row(frm, cdt, cdn); },
