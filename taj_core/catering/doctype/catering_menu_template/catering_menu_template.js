@@ -94,7 +94,7 @@ function set_default_values(frm) {
 
 function set_queries(frm) {
   frm.set_query("meal_type", () => {
-    return {};
+    return { filters: { is_active: 1 } };
   });
 
   frm.set_query("dish", "items", () => {
@@ -165,9 +165,10 @@ function fetch_dish_details(frm, cdt, cdn) {
     return;
   }
 
+  const selectedDish = row.dish;
   frappe.db.get_value(
     "Catering Dish",
-    row.dish,
+    selectedDish,
     [
       "dish_name",
       "dish_name_arabic",
@@ -178,7 +179,8 @@ function fetch_dish_details(frm, cdt, cdn) {
       "show_in_menu_print"
     ]
   ).then((r) => {
-    const dish = r.message || {};
+    if (!locals[cdt]?.[cdn] || locals[cdt][cdn].dish !== selectedDish) return;
+    const dish = r.message;
 
     if (!dish) {
       clear_dish_details(cdt, cdn);
@@ -224,7 +226,7 @@ function clear_dish_details(cdt, cdn) {
 // -----------------------------------------------------------------------------
 
 function validate_menu_template(frm) {
-  if (!frm.doc.template_name) {
+  if (!(frm.doc.template_name || "").trim()) {
     frappe.throw(__("Template Name is required."));
   }
 
