@@ -318,20 +318,32 @@ def _refresh_recipe_material_uoms(dish):
     """Resolve current Item conversions on a detached calculation document."""
     from taj_core.catering.services.purchase_requirements import item_uom_ratio
 
+    def assign(row, key, value):
+        if isinstance(row, dict):
+            row[key] = value
+        else:
+            setattr(row, key, value)
+
+    def enabled(row, key):
+        value = _val(row, key)
+        return value is None or bool(int(flt(value)))
+
     for row in _val(dish, "materials") or []:
         item = frappe.get_doc("Item", _val(row, "material_item"))
         item.check_permission("read")
         if item.disabled:
             raise ValueError(f"Disabled recipe material: {item.name}")
         base = _val(row, "uom")
-        if int(flt(_val(row, "include_in_purchase", 1))):
-            row.purchase_uom = item.purchase_uom or item.stock_uom
-            row.purchase_pack_qty = float(item_uom_ratio(item, base, row.purchase_uom))
-            row.purchase_pack_content_uom = base
-        if int(flt(_val(row, "include_in_warehouse_issue", 1))):
-            row.issue_uom = _val(row, "issue_uom") or base
-            row.issue_conversion_qty = float(item_uom_ratio(item, base, row.issue_uom))
-            row.issue_conversion_uom = base
+        if enabled(row, "include_in_purchase"):
+            unit = item.purchase_uom or item.stock_uom
+            assign(row, "purchase_uom", unit)
+            assign(row, "purchase_pack_qty", float(item_uom_ratio(item, base, unit)))
+            assign(row, "purchase_pack_content_uom", base)
+        if enabled(row, "include_in_warehouse_issue"):
+            unit = _val(row, "issue_uom") or base
+            assign(row, "issue_uom", unit)
+            assign(row, "issue_conversion_qty", float(item_uom_ratio(item, base, unit)))
+            assign(row, "issue_conversion_uom", base)
 
 
 def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name=None, demand_factor=1.0):
