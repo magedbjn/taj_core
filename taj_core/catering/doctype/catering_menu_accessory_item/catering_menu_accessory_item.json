@@ -36,13 +36,15 @@
       "fieldname": "qty",
       "fieldtype": "Float",
       "label": "Qty",
-      "reqd": 1
+      "reqd": 1,
+      "non_negative": 1
     },
     {
       "fieldname": "for_persons",
       "fieldtype": "Float",
       "label": "For Persons",
-      "reqd": 1
+      "reqd": 1,
+      "non_negative": 1
     },
     {
       "fieldname": "uom",
