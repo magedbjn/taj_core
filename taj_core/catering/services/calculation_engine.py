@@ -372,7 +372,7 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
     ):
         from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
         expected = (_val(dish, "handling_uom") if mode == "Heat / Reheat" else
-                    _val(dish, "output_uom") if mode == "Cook / Steam" or _recipe_method(dish) == "Main Material Output" else None)
+                    _val(dish, "output_uom") if mode == "Cook / Steam" else None)
         qty, uom = get_capacity(_val(dish, "default_workstation"), expected)
         dish = dict(dish) if isinstance(dish, dict) else dish.as_dict()
         dish.update(workstation_load_qty=qty, workstation_load_uom=uom)
@@ -579,6 +579,19 @@ def _batch_unit_packaging(row, batch_qty_total, batch_uom):
     return purchase, issue
 
 
+def _verified_recipe_load(material, qty, uom, load_uom):
+    if uom == load_uom:
+        factor = 1.0
+    else:
+        factor = flt(_val(material, "recipe_load_conversion_factor"))
+        if _val(material, "recipe_load_conversion_uom") != load_uom or not math.isfinite(factor) or factor <= 0:
+            raise ValueError(f"Recipe Material {_val(material, 'material_item')}: verified load conversion to {load_uom} required.")
+    load = qty * factor
+    if not math.isfinite(load) or load < 0:
+        raise ValueError("Invalid recipe load.")
+    return load
+
+
 def _calculate_main_material_output_dish(dish, person_qty):
     """Recipe where one Main Driver determines final output containers.
 
@@ -628,12 +641,24 @@ def _calculate_main_material_output_dish(dish, person_qty):
     else:
         warnings.append("Output cannot be calculated yet. Set Output UOM and Main Driver Qty / Output UOM.")
 
-    output_units_per_run = flt(_val(dish, "workstation_load_qty"))
+    capacity = flt(_val(dish, "workstation_load_qty"))
+    load_uom = _val(dish, "workstation_load_uom")
     runs = None
-    if output_qty is not None and output_units_per_run > 0:
-        runs = int(math.ceil(output_qty / output_units_per_run - EPS)) if output_qty > 0 else 0
-    elif output_qty is not None:
-        warnings.append("Runs cannot be calculated yet. Set Output Units / Run for the Workstation.")
+    total_load = None
+    if output_qty is not None and capacity > 0:
+        if load_uom == output_uom:
+            total_load = output_qty
+        else:
+            total_load = 0.0
+            for m, _, _, effective, muom in computed:
+                per_output = flt(_val(m, "qty_per_output"))
+                qty = effective
+                if per_output > 0:
+                    qty = output_qty * per_output
+                elif driver_effective > 0 and (_val(m, "material_role") or "Dependent") == "Dependent" and _val(m, "operation_qty_mode") == "Recipe Ratio":
+                    qty = effective * (output_qty * driver_per_output / driver_effective)
+                total_load += _verified_recipe_load(m, qty, muom, load_uom)
+        runs = max(1, int(math.ceil(total_load / capacity - EPS))) if total_load > 0 else 0
 
     result = {
         "dish": _val(dish, "name") or _val(dish, "dish_name"),
@@ -645,7 +670,10 @@ def _calculate_main_material_output_dish(dish, person_qty):
         "person_qty": person_qty,
         "rows": [],
         "runs": runs,
-        "run_basis": "Output Units / Run" if runs is not None else None,
+        "run_basis": ("Output Units / Run" if load_uom == output_uom else "Recipe Total Load") if runs is not None else None,
+        "recipe_total_load": total_load,
+        "capacity_qty": capacity,
+        "capacity_uom": load_uom,
         "output_qty": output_qty,
         "output_uom": output_uom,
         "output_basis": "Main Material Qty / Output" if output_qty is not None else None,
