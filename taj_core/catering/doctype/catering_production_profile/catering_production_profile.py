@@ -34,7 +34,10 @@ class CateringProductionProfile(Document):
             frappe.throw("An inactive profile cannot be the default.")
         if self.is_default and not self.dish:
             frappe.throw("A default profile requires a Catering Dish.")
-        if self.is_default and self.dish:
+        previous = self.get_doc_before_save()
+        if previous and previous.dish != self.dish:
+            frappe.throw("A saved Production Profile cannot be moved to another dish.")
+        if self.is_default or (previous and previous.is_default):
             frappe.get_doc("Catering Dish", self.dish).check_permission("write")
         if flt(self.driver_serving_qty) <= 0 or flt(self.driver_serving_for_qty) <= 0:
             frappe.throw("Driver serving quantities must be greater than zero.")
@@ -81,7 +84,10 @@ class CateringProductionProfile(Document):
             frappe.throw(str(exc))
 
     def on_update(self):
-        if not self.is_default or not self.dish:
+        if not self.dish:
+            return
+        if not self.is_default:
+            self.clear_default_link()
             return
         # Keep one default profile per dish and make Dish setup/import easier.
         frappe.db.sql(
@@ -100,3 +106,11 @@ class CateringProductionProfile(Document):
             },
             update_modified=False,
         )
+
+    def clear_default_link(self):
+        if self.dish and frappe.db.get_value("Catering Dish", self.dish, "default_production_profile") == self.name:
+            frappe.get_doc("Catering Dish", self.dish).check_permission("write")
+            frappe.db.set_value("Catering Dish", self.dish, "default_production_profile", None)
+
+    def on_trash(self):
+        self.clear_default_link()
