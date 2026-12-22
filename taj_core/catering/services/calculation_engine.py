@@ -306,6 +306,13 @@ def _row(kind, dish, **kw):
 def _attach_cycle_details(result, loads, capacity, uom, duration):
     result.update(cycle_loads=loads, capacity_qty=capacity, capacity_uom=uom,
                   total_cooking_time_minutes=len(loads) * duration)
+    if result.get("production_mode") == "Batch Cook":
+        rows = result.get("rows") or []
+        owner = next((row for row in rows if row.get("material_role") == "Main Driver"), None)
+        if owner is not None:
+            for row in rows:
+                if row is not owner:
+                    row.update(output_qty=None, output_uom=None, output_basis=None, runs=None, hide_runs=1)
     if result.get("production_mode") == "Batch Cook" and loads:
         total = math.fsum(loads)
         if total <= 0:
@@ -350,7 +357,7 @@ def _attach_cycle_details(result, loads, capacity, uom, duration):
             else:
                 groups.append([load, 1])
         summary = " + ".join(f"{count} x {load:g}" if count > 1 else f"{load:g}" for load, count in groups)
-        row = result["rows"][0]
+        row = next((r for r in result["rows"] if r.get("material_role") == "Main Driver"), result["rows"][0])
         note = f"Cycles: {summary} {uom} | Capacity: {capacity:g} {uom} | Total cooking: {len(loads) * duration:g} min"
         row["note"] = " | ".join(filter(None, [row.get("note"), note]))
     return result
