@@ -490,6 +490,17 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
 
     purchase, issue = _dish_packaging(dish, production_qty, su)
     result["runs"] = runs; result["output_qty"] = output_qty; result["output_uom"] = output_uom
+    if mode in {"Heat / Reheat", "Cook / Steam"}:
+        load = handling_qty if mode == "Heat / Reheat" else output_qty
+        capacity = flt(_val(dish, "workstation_load_qty"))
+        capacity_uom = _val(dish, "workstation_load_uom")
+        loads = [min(capacity, max(0.0, load - i * capacity)) for i in range(runs)]
+        result.update(
+            cycle_loads=loads,
+            capacity_qty=capacity,
+            capacity_uom=capacity_uom,
+            total_cooking_time_minutes=runs * time,
+        )
     # Simple dish: one summary row. Output is NOT repeated as a second row.
     result["rows"].append(_row(
         "Ingredient", dish,
