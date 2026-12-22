@@ -306,6 +306,34 @@ def _row(kind, dish, **kw):
 def _attach_cycle_details(result, loads, capacity, uom, duration):
     result.update(cycle_loads=loads, capacity_qty=capacity, capacity_uom=uom,
                   total_cooking_time_minutes=len(loads) * duration)
+    if result.get("production_mode") == "Batch Cook" and loads:
+        total = math.fsum(loads)
+        if total <= 0:
+            raise ValueError("Batch cycle load must be positive.")
+        result["cycle_materials"] = []
+        for row in result.get("rows", []):
+            qty = row.get("production_qty")
+            if qty is None:
+                raise ValueError("Cannot allocate unknown material production quantity to cycles.")
+            qty = float(qty)
+            if not math.isfinite(qty) or qty < 0:
+                raise ValueError("Invalid material production quantity.")
+            quantities = [qty * load / total for load in loads[:-1]]
+            quantities.append(max(0.0, qty - math.fsum(quantities)))
+            result["cycle_materials"].append({
+                "item_code": row.get("item_code"),
+                "uom": row.get("production_uom"),
+                "quantities": quantities,
+            })
+            groups = []
+            for amount in quantities:
+                if groups and math.isclose(groups[-1][0], amount, rel_tol=0, abs_tol=EPS):
+                    groups[-1][1] += 1
+                else:
+                    groups.append([amount, 1])
+            summary = " + ".join(f"{count} x {amount:.6g}" if count > 1 else f"{amount:.6g}" for amount, count in groups)
+            note = f"Material per cycle (in order): {summary} {row.get('production_uom') or ''}"
+            row["note"] = " | ".join(filter(None, [row.get("note"), note]))
     if result.get("rows") and loads:
         # Persist the operational summary through the existing plan row note.
         # Compress repeated full cycles so large plans remain readable.
