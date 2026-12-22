@@ -369,8 +369,8 @@ def _capacity_loads(total, capacity, runs):
 
 def _workstation_cycle(dish, quantity, uom):
     """Calculate cycles consistently for heating and steaming."""
-    capacity = flt(_val(dish, "workstation_load_qty"))
-    capacity_uom = _val(dish, "workstation_load_uom")
+    capacity = flt(_val(dish, "_resolved_capacity_qty"))
+    capacity_uom = _val(dish, "_resolved_capacity_uom")
     if not math.isfinite(capacity) or capacity < 0:
         raise ValueError("Invalid workstation capacity.")
     if capacity > 0 and quantity > 0 and capacity_uom == uom:
@@ -439,7 +439,7 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
                     _val(dish, "output_uom") if mode == "Cook / Steam" else None)
         qty, uom = get_capacity(_val(dish, "default_workstation"), expected)
         dish = dict(dish) if isinstance(dish, dict) else dish.as_dict()
-        dish.update(workstation_load_qty=qty, workstation_load_uom=uom)
+        dish.update(_resolved_capacity_qty=qty, _resolved_capacity_uom=uom)
     flow = "Direct Item" if mode == "No Kitchen" else "Produced Dish"
     result = {
         "dish": _val(dish, "name") or _val(dish, "dish_name"), "dish_name": _val(dish, "dish_name"),
@@ -574,8 +574,8 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
     ))
     if mode in {"Heat / Reheat", "Cook / Steam"}:
         load = handling_qty if mode == "Heat / Reheat" else output_qty
-        capacity = flt(_val(dish, "workstation_load_qty"))
-        capacity_uom = _val(dish, "workstation_load_uom")
+        capacity = flt(_val(dish, "_resolved_capacity_qty"))
+        capacity_uom = _val(dish, "_resolved_capacity_uom")
         loads = [min(capacity, max(0.0, load - i * capacity)) for i in range(runs)]
         _attach_cycle_details(result, loads, capacity, capacity_uom, time)
     return result
@@ -700,8 +700,8 @@ def _calculate_main_material_output_dish(dish, person_qty):
     else:
         warnings.append("Output cannot be calculated yet. Set Output UOM and Main Driver Qty / Output UOM.")
 
-    capacity = flt(_val(dish, "workstation_load_qty"))
-    load_uom = _val(dish, "workstation_load_uom")
+    capacity = flt(_val(dish, "_resolved_capacity_qty"))
+    load_uom = _val(dish, "_resolved_capacity_uom")
     runs = None
     total_load = None
     if output_qty is not None and capacity > 0:
@@ -825,7 +825,7 @@ def _calculate_partial_batch_dish(dish, person_qty):
         effective, inc = apply_expected_increase(base, pct)
         computed.append((m, base, inc, effective, muom))
 
-    load_uom = _val(dish, "workstation_load_uom")
+    load_uom = _val(dish, "_resolved_capacity_uom")
     if not load_uom:
         raise ValueError("Total Recipe Load requires an explicit load UOM.")
     total_load = 0.0
@@ -842,7 +842,7 @@ def _calculate_partial_batch_dish(dish, person_qty):
         total_load += converted_load
         if not math.isfinite(total_load):
             raise ValueError("Invalid total recipe load.")
-    load_per_run = flt(_val(dish, "workstation_load_qty"))
+    load_per_run = flt(_val(dish, "_resolved_capacity_qty"))
     if flt(_val(dish, "output_container_capacity_qty")) > 0 and _val(dish, "output_container_capacity_uom") != load_uom:
         raise ValueError("Total Recipe Load: output capacity UOM must match load UOM.")
     if load_per_run > 0 and total_load > 0:
