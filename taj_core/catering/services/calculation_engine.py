@@ -42,6 +42,10 @@ def apply_expected_increase(base_qty, percent):
 def round_qty(qty, method):
     qty = flt(qty)
     method = method or "Exact"
+    if not math.isfinite(qty):
+        raise ValueError("Rounding quantity must be finite.")
+    if method not in ("Exact", "Nearest Whole", "Round Up", "Half Round", "Round Down"):
+        raise ValueError(f"Unsupported rounding method: {method}")
     if method == "Nearest Whole":
         # Standard half-up to a whole operational pack: 1.49 -> 1, 1.50 -> 2.
         return float(math.floor(qty + 0.5 + EPS))
@@ -57,6 +61,8 @@ def round_qty(qty, method):
 
 def package_result(required_qty, base_uom, target_uom=None, content_qty=0, content_uom=None, rounding="Exact"):
     required_qty = flt(required_qty)
+    if not math.isfinite(required_qty) or required_qty < 0:
+        raise ValueError("Package requirement must be finite and non-negative.")
     if not target_uom or target_uom == base_uom:
         return {
             "qty": required_qty, "uom": base_uom,
@@ -64,7 +70,7 @@ def package_result(required_qty, base_uom, target_uom=None, content_qty=0, conte
             "base_equivalent": required_qty, "difference_qty": 0.0, "complete": True,
         }
     content_qty = flt(content_qty)
-    if content_qty <= 0 or not content_uom or content_uom != base_uom:
+    if not math.isfinite(content_qty) or content_qty <= 0 or not content_uom or content_uom != base_uom:
         return {
             "qty": 0.0, "uom": target_uom, "display": f"INCOMPLETE: {target_uom}",
             "base_equivalent": 0.0, "difference_qty": -required_qty, "complete": False,
@@ -72,6 +78,8 @@ def package_result(required_qty, base_uom, target_uom=None, content_qty=0, conte
     raw = required_qty / content_qty
     out = round_qty(raw, rounding)
     equiv = out * content_qty
+    if not math.isfinite(equiv):
+        raise ValueError("Package equivalent must be finite.")
     return {
         "qty": out, "uom": target_uom, "display": f"{out:g} {target_uom}",
         "base_equivalent": equiv, "difference_qty": equiv - required_qty, "complete": True,
