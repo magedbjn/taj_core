@@ -17,7 +17,17 @@ def _material_rule(
 ):
     snapshot = row.get("purchase_rule_snapshot") if hasattr(row, "get") else None
     if snapshot:
-        return json.loads(snapshot)
+        try:
+            rule = json.loads(snapshot)
+            if not isinstance(rule, dict) or not {"required", "purchase_uom", "pack_qty", "content_uom", "rounding"}.issubset(rule):
+                raise ValueError("Incomplete purchase rule")
+            if rule["required"] not in (0, 1):
+                raise ValueError("Invalid purchase flag")
+            if not math.isfinite(float(rule["pack_qty"])) or float(rule["pack_qty"]) < 0:
+                raise ValueError("Invalid package quantity")
+            return rule
+        except (ValueError, TypeError):
+            frappe.throw(f"Plan {plan.name}, row #{row.idx}: invalid purchase rule snapshot.")
 
     if not row.dish:
         frappe.throw(
