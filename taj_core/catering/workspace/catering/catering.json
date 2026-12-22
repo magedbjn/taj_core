@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\":\"wV-PVKXDEo\",\"type\":\"card\",\"data\":{\"card_name\":\"Catering\",\"col\":4}},{\"id\":\"RXOhHGyy68\",\"type\":\"card\",\"data\":{\"card_name\":\"Equipment\",\"col\":4}}]",
+ "content": "[{\"id\":\"ctg-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Planning\",\"col\":4}},{\"id\":\"ctg-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Production\",\"col\":4}},{\"id\":\"ctg-card-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Equipment\",\"col\":4}},{\"id\":\"ctg-card-3\",\"type\":\"card\",\"data\":{\"card_name\":\"Season Review\",\"col\":4}},{\"id\":\"ctg-card-4\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}}]",
  "creation": "2026-05-05 15:08:52.248457",
  "custom_blocks": [],
  "docstatus": 0,
@@ -16,11 +16,31 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Catering",
-   "link_count": 6,
+   "label": "Planning",
+   "link_count": 9,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Season",
+   "link_count": 0,
+   "link_to": "Catering Season",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Service Period",
+   "link_count": 0,
+   "link_to": "Catering Service Period",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -35,9 +55,88 @@
   {
    "hidden": 0,
    "is_query_report": 0,
+   "label": "Catering Center",
+   "link_count": 0,
+   "link_to": "Catering Center",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Buffet",
+   "link_count": 0,
+   "link_to": "Catering Buffet",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Location",
+   "link_count": 0,
+   "link_to": "Catering Location",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Menu",
+   "link_count": 0,
+   "link_to": "Catering Menu",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Menu Assignment",
+   "link_count": 0,
+   "link_to": "Catering Menu Assignment",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Meal Package",
+   "link_count": 0,
+   "link_to": "Catering Meal Package",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Production",
+   "link_count": 4,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
    "label": "Catering Dish",
    "link_count": 0,
    "link_to": "Catering Dish",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Production Profile",
+   "link_count": 0,
+   "link_to": "Catering Production Profile",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -65,28 +164,8 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Catering Menu",
-   "link_count": 0,
-   "link_to": "Catering Menu",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Catering Center",
-   "link_count": 0,
-   "link_to": "Catering Center",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
    "label": "Equipment",
-   "link_count": 3,
+   "link_count": 4,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -120,6 +199,114 @@
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Equipment Unit",
+   "link_count": 0,
+   "link_to": "Catering Equipment Unit",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Season Review",
+   "link_count": 3,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Season Evidence",
+   "link_count": 0,
+   "link_to": "Catering Season Evidence",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Season Return",
+   "link_count": 0,
+   "link_to": "Catering Season Return",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Catering Rate Decision",
+   "link_count": 0,
+   "link_to": "Catering Rate Decision",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Reports",
+   "link_count": 5,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Catering Season Summary",
+   "link_count": 0,
+   "link_to": "Catering Season Summary",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Catering Historical Comparison",
+   "link_count": 0,
+   "link_to": "Catering Historical Comparison",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Catering Surplus Analysis",
+   "link_count": 0,
+   "link_to": "Catering Surplus Analysis",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Catering Rate Recommendations",
+   "link_count": 0,
+   "link_to": "Catering Rate Recommendations",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Catering Rate Change History",
+   "link_count": 0,
+   "link_to": "Catering Rate Change History",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
   }
  ],
  "modified": "2026-05-10 14:10:58.082050",
@@ -132,7 +319,7 @@
  "public": 1,
  "quick_lists": [],
  "roles": [],
- "sequence_id": 41.0,
+ "sequence_id": 41,
  "shortcuts": [],
  "title": "Catering"
 }
