@@ -297,26 +297,23 @@ class CateringDish(Document):
                 )
 
     def _validate_material_packaging(self, row):
-        base_uom = row.uom
-        batch_uom = (
-            row.full_batch_uom
-            if (self.batch_policy or "Full Batch Only") == "Full Batch Only" and (row.material_role or "") == "Main Driver"
-            else None
-        )
-        if int(flt(row.include_in_purchase) if row.include_in_purchase is not None else 1):
-            # Main Driver may be purchased directly in its operational Batch UOM
-            # (e.g. 11 Carton / Kettle) without a false variable Carton -> Piece conversion.
-            if not (batch_uom and row.purchase_uom == batch_uom):
-                self._validate_packaging_pair(
-                    f"Recipe Material {row.material_item or ''} Purchase",
-                    base_uom, row.purchase_uom, row.purchase_pack_qty, row.purchase_pack_content_uom,
-                )
-        if int(flt(row.include_in_warehouse_issue) if row.include_in_warehouse_issue is not None else 1):
-            if not (batch_uom and row.issue_uom == batch_uom):
-                self._validate_packaging_pair(
-                    f"Recipe Material {row.material_item or ''} Issue",
-                    base_uom, row.issue_uom, row.issue_conversion_qty, row.issue_conversion_uom,
-                )
+        from taj_core.catering.services.purchase_requirements import item_uom_ratio
+
+        item = frappe.get_doc("Item", row.material_item)
+        item.check_permission("read")
+        if item.disabled:
+            frappe.throw(f"Disabled recipe material: {item.name}")
+        try:
+            if int(flt(row.include_in_purchase) if row.include_in_purchase is not None else 1):
+                row.purchase_uom = item.purchase_uom or item.stock_uom
+                row.purchase_pack_qty = float(item_uom_ratio(item, row.uom, row.purchase_uom))
+                row.purchase_pack_content_uom = row.uom
+            if int(flt(row.include_in_warehouse_issue) if row.include_in_warehouse_issue is not None else 1):
+                row.issue_uom = row.issue_uom or row.uom
+                row.issue_conversion_qty = float(item_uom_ratio(item, row.uom, row.issue_uom))
+                row.issue_conversion_uom = row.uom
+        except (ValueError, ArithmeticError) as exc:
+            frappe.throw(str(exc))
 
     def _validate_packaging(self):
         if self.production_mode == "Batch Cook":
