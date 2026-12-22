@@ -15,7 +15,7 @@ RECIPE_METHODS = {"Full Batch", "Main Material Output", "Total Recipe Load"}
 class CateringDish(Document):
     def validate(self):
         for field in ("serving_qty", "serving_for_qty", "expected_increase_percent",
-                      "workstation_load_qty", "handling_content_qty",
+                      "handling_content_qty",
                       "output_container_capacity_qty", "batch_output_qty_per_batch",
                       "purchase_pack_qty", "issue_conversion_qty"):
             if not math.isfinite(flt(self.get(field))):
@@ -142,12 +142,12 @@ class CateringDish(Document):
             if self.production_mode == "Heat / Reheat":
                 self.input_qtyuom_same_as_output = 1
                 self.handling_content_uom = self.serving_uom
-                self.workstation_load_uom = self.handling_uom
+
                 if self.handling_uom:
                     self.output_uom = self.handling_uom
             elif self.production_mode == "Cook / Steam":
                 self.output_container_capacity_uom = self.serving_uom
-                self.workstation_load_uom = self.output_uom
+
             elif self.production_mode == "Preparation Only":
                 self.output_container_capacity_uom = self.serving_uom
             return
@@ -169,14 +169,6 @@ class CateringDish(Document):
         per_person_recipe = self.recipe_method in {"Main Material Output", "Total Recipe Load"}
         operational_rounding = self.recipe_method == "Total Recipe Load"
 
-        if self.recipe_method == "Full Batch":
-            self.workstation_load_qty = 0
-            self.workstation_load_uom = None
-        elif self.recipe_method == "Main Material Output":
-            self.workstation_load_uom = self.output_uom
-        elif self.recipe_method == "Total Recipe Load":
-            # The output capacity uses the same explicitly selected load unit.
-            self.output_container_capacity_uom = self.workstation_load_uom
 
         for row in rows:
             row.material_role = row.material_role or "Dependent"
@@ -356,8 +348,8 @@ class CateringDish(Document):
         mode = self.production_mode
         if mode == "No Kitchen":
             self.default_workstation = None
-            self.workstation_load_qty = 0
-            self.workstation_load_uom = None
+
+
             self.default_temperature = 0
             self.default_duration_minutes = 0
             self.default_production_profile = None
@@ -365,12 +357,12 @@ class CateringDish(Document):
 
         if mode == "Preparation Only":
             self.default_workstation = None
-            self.workstation_load_qty = 0
-            self.workstation_load_uom = None
+
+
 
         # Pending historical reheat: allow master entry, not operational planning.
         if (mode == "Heat / Reheat" and "[CAPACITY PENDING]" in (self.cooking_instructions or "")
-                and not self.default_workstation and not flt(self.workstation_load_qty)
+                and not self.default_workstation
                 and not self.handling_uom and not flt(self.handling_content_qty)):
             return
 
@@ -378,10 +370,10 @@ class CateringDish(Document):
         from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
         if mode in {"Heat / Reheat", "Cook / Steam"}:
             expected = self.handling_uom if mode == "Heat / Reheat" else self.output_uom
-            self.workstation_load_qty, self.workstation_load_uom = get_capacity(self.default_workstation, expected)
+            capacity_qty, capacity_uom = get_capacity(self.default_workstation, expected)
             if not self.default_workstation:
                 frappe.throw(f"{mode} requires a Workstation.")
-            if flt(self.workstation_load_qty) <= 0 or not self.workstation_load_uom:
+            if flt(capacity_qty) <= 0 or not capacity_uom:
                 frappe.throw(f"{mode} requires Load Capacity / Run and Load UOM.")
 
         if mode == "Heat / Reheat":
@@ -389,7 +381,7 @@ class CateringDish(Document):
                 frappe.throw("Heat / Reheat requires Handling UOM and its content quantity.")
             if self.handling_content_uom != self.serving_uom:
                 frappe.throw("Handling Content UOM must match Serving UOM.")
-            if self.workstation_load_uom != self.handling_uom:
+            if capacity_uom != self.handling_uom:
                 frappe.throw("For Heat / Reheat, Load UOM must match Handling UOM.")
 
         if mode == "Batch Cook":
@@ -404,7 +396,9 @@ class CateringDish(Document):
             )
             self.recipe_method = method
             if method in {"Main Material Output", "Total Recipe Load"}:
-                self.workstation_load_qty, self.workstation_load_uom = get_capacity(self.default_workstation)
+                capacity_qty, capacity_uom = get_capacity(self.default_workstation)
+                if method == "Total Recipe Load":
+                    self.output_container_capacity_uom = capacity_uom
             self.batch_policy = "Full Batch Only" if method == "Full Batch" else "Partial Batch Allowed"
 
             drivers = self._main_driver_rows()
@@ -419,12 +413,12 @@ class CateringDish(Document):
                 frappe.throw("Main Driver requires a valid Per Person rule.")
 
             if method == "Total Recipe Load":
-                if not self.workstation_load_uom or not math.isfinite(flt(self.workstation_load_qty)) or flt(self.workstation_load_qty) <= 0:
+                if not capacity_uom or not math.isfinite(flt(capacity_qty)) or flt(capacity_qty) <= 0:
                     frappe.throw("Total Recipe Load requires a positive capacity and explicit Load UOM.")
                 for material in self.materials or []:
-                    if material.uom != self.workstation_load_uom:
+                    if material.uom != capacity_uom:
                         factor = flt(material.get("recipe_load_conversion_factor"))
-                        if not math.isfinite(factor) or factor <= 0 or material.get("recipe_load_conversion_uom") != self.workstation_load_uom:
+                        if not math.isfinite(factor) or factor <= 0 or material.get("recipe_load_conversion_uom") != capacity_uom:
                             frappe.throw("Verified material load conversion is required.")
                 if not self.output_uom or flt(self.output_container_capacity_qty) <= 0:
                     frappe.throw("Total Recipe Load requires Output UOM and Recipe Load / Output UOM.")
@@ -443,12 +437,12 @@ class CateringDish(Document):
                     frappe.throw("Main Material Output requires Output UOM.")
                 if flt(driver.qty_per_output) <= 0:
                     frappe.throw("Main Material Output requires Main Driver Qty / Output UOM.")
-                if flt(self.workstation_load_qty) <= 0:
+                if flt(capacity_qty) <= 0:
                     frappe.throw("Main Material Output requires Workstation Capacity / Run.")
-                if self.workstation_load_uom != self.output_uom:
+                if capacity_uom != self.output_uom:
                     from taj_core.catering.services.calculation_engine import _verified_recipe_load
                     for material in self.materials or []:
-                        _verified_recipe_load(material, flt(material.qty), material.uom, self.workstation_load_uom)
+                        _verified_recipe_load(material, flt(material.qty), material.uom, capacity_uom)
                 for row in self.materials or []:
                     if not row.material_item or flt(row.qty) <= 0 or not row.uom:
                         frappe.throw(f"Recipe Material {row.material_item or ''}: Item, Qty and UOM are required.")
@@ -490,7 +484,7 @@ class CateringDish(Document):
                 frappe.throw(f"{mode} requires Output UOM and Base Qty in 1 Output UOM.")
             if self.output_container_capacity_uom != self.serving_uom:
                 frappe.throw("Output Content UOM must match Serving UOM for simple dishes.")
-        if mode == "Cook / Steam" and self.workstation_load_uom != self.output_uom:
+        if mode == "Cook / Steam" and capacity_uom != self.output_uom:
             frappe.throw("For Cook / Steam, Load UOM must match Output UOM (e.g. Chafing Dish).")
 
     @frappe.whitelist()
