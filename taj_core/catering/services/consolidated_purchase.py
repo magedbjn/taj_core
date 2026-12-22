@@ -247,6 +247,9 @@ def build_consolidated_requirement(
                 row.item_code,
             )
 
+            if item.get("disabled"):
+                frappe.throw(f"Item {row.item_code} is disabled.")
+
             if not int(
                 flt(
                     item.get(
@@ -438,6 +441,8 @@ def create_consolidated_material_request(
     existing = []
 
     for plan in plans:
+        if int(plan.docstatus or 0) == 2:
+            frappe.throw(f"Production Plan {plan.name} is cancelled.")
         if plan.calculation_status not in {
             "Calculated",
             "Reviewed",
