@@ -252,21 +252,28 @@
    "fieldtype": "Link",
    "label": "Purchase UOM",
    "options": "UOM",
-   "depends_on": "eval:doc.purchase_required && doc.production_mode != \"Batch Cook\""
+   "depends_on": "eval:doc.purchase_required && doc.production_mode != \"Batch Cook\"",
+   "read_only": 1,
+   "description": "Automatically derived from Item Purchase UOM or Stock UOM."
   },
   {
    "fieldname": "purchase_pack_qty",
    "fieldtype": "Float",
    "label": "Base Qty / Purchase UOM",
-   "description": "Base serving quantity contained in one purchase unit. Example: 24 Piece per Carton. Leave blank when Purchase UOM equals Serving UOM.",
-   "depends_on": "eval:doc.purchase_required && doc.production_mode != \"Batch Cook\""
+   "description": "Derived from Item UOM Conversion Details.",
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "purchase_pack_content_uom",
    "fieldtype": "Link",
    "label": "Purchase Content UOM",
    "options": "UOM",
-   "hidden": 1
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0,
+   "description": "Derived from Item UOM Conversion Details."
   },
   {
    "fieldname": "purchase_rounding",
@@ -291,15 +298,20 @@
    "fieldname": "issue_conversion_qty",
    "fieldtype": "Float",
    "label": "Base Qty / Issue UOM",
-   "description": "Base serving quantity contained in one issue unit. Example: 30 Piece per Tray. Leave blank when Issue UOM equals Serving UOM.",
-   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\""
+   "description": "Derived from Item UOM Conversion Details.",
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "issue_conversion_uom",
    "fieldtype": "Link",
    "label": "Issue Content UOM",
    "options": "UOM",
-   "hidden": 1
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0,
+   "description": "Derived from Item UOM Conversion Details."
   },
   {
    "fieldname": "issue_rounding",
