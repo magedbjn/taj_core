@@ -29,7 +29,8 @@
       "fieldtype": "Float",
       "in_list_view": 1,
       "label": "Qty",
-      "reqd": 1
+      "reqd": 1,
+      "non_negative": 1
     },
     {
       "columns": 2,
@@ -38,7 +39,8 @@
       "fieldtype": "Float",
       "in_list_view": 1,
       "label": "For Persons",
-      "reqd": 1
+      "reqd": 1,
+      "non_negative": 1
     },
     {
       "columns": 4,
