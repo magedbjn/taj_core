@@ -29,26 +29,7 @@ class CateringProductionProfile(Document):
             item.check_permission("read")
             if self.is_active and item.disabled:
                 frappe.throw(f"Row {row.idx}: Material Item is disabled.")
-            for prefix in ("purchase", "issue"):
-                if row.get("include_in_" + prefix):
-                    target = row.get(prefix + "_uom")
-                    if target and target != row.uom and (
-                        flt(row.get(prefix + "_content_qty")) <= 0
-                        or row.get(prefix + "_content_uom") != row.uom
-                    ):
-                        frappe.throw(f"Row {row.idx}: Invalid {prefix} package conversion.")
-        for prefix in ("purchase", "issue"):
-            target = self.get("driver_" + prefix + "_uom")
-            if target and target != self.driver_serving_uom and (
-                flt(self.get("driver_" + prefix + "_content_qty")) <= 0
-                or self.get("driver_" + prefix + "_content_uom") != self.driver_serving_uom
-            ):
-                frappe.throw(f"Invalid driver {prefix} package conversion.")
-        if self.driver_item:
-            item = frappe.get_doc("Item", self.driver_item)
-            item.check_permission("read")
-            if self.is_active and item.disabled:
-                frappe.throw("Driver Item is disabled.")
+        self.refresh_item_uoms()
         if self.is_default and not self.is_active:
             frappe.throw("An inactive profile cannot be the default.")
         if self.is_default and not self.dish:
@@ -66,6 +47,31 @@ class CateringProductionProfile(Document):
         if self.driver_batch_uom != self.driver_serving_uom:
             if flt(self.driver_pack_content_qty) <= 0 or self.driver_pack_content_uom != self.driver_serving_uom:
                 frappe.throw("When Driver Batch UOM differs from Driver UOM, set Driver Base Qty in 1 Batch UOM using the same Driver UOM.")
+
+    def refresh_item_uoms(self):
+        from taj_core.catering.services.purchase_requirements import item_uom_ratio
+
+        def resolve(doc, item_code, base, prefix="", child=False):
+            item = frappe.get_doc("Item", item_code)
+            item.check_permission("read")
+            if self.is_active and item.disabled:
+                frappe.throw(f"Disabled Item: {item.name}")
+            for kind in ("purchase", "issue"):
+                if child and not doc.get("include_in_" + kind):
+                    continue
+                field = prefix + kind
+                target = (item.purchase_uom or item.stock_uom) if kind == "purchase" else (doc.get(field + "_uom") or item.stock_uom)
+                doc.set(field + "_uom", target)
+                doc.set(field + "_content_qty", float(item_uom_ratio(item, base, target)))
+                doc.set(field + "_content_uom", base)
+
+        try:
+            if self.driver_item:
+                resolve(self, self.driver_item, self.driver_serving_uom, "driver_")
+            for row in self.materials or []:
+                resolve(row, row.material_item, row.uom, child=True)
+        except (ValueError, ArithmeticError) as exc:
+            frappe.throw(str(exc))
 
     def on_update(self):
         if not self.is_default or not self.dish:
