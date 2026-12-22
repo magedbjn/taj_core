@@ -477,17 +477,15 @@ class CateringProductionPlan(Document):
         )
 
     def _purchase_pack_spec(self, row):
-        """Use the saved purchase rule, never the current recipe."""
-        snapshot = row.get("purchase_rule_snapshot")
-        if not snapshot:
-            frappe.throw(f"Row {row.idx}: Purchase rule snapshot missing. Recalculate the Production Plan.")
-        try:
-            rule = json.loads(snapshot)
-            if not rule["required"] or rule["purchase_uom"] != row.purchase_uom:
-                raise ValueError("Purchase rule does not match the calculated row.")
-            return flt(rule["pack_qty"]), rule["content_uom"]
-        except (ValueError, TypeError, KeyError) as exc:
-            frappe.throw(f"Row {row.idx}: Invalid purchase rule snapshot. Recalculate the Production Plan.")
+        """Use the same validated snapshot as consolidated purchasing."""
+        from taj_core.catering.services.consolidated_purchase import _material_rule
+
+        rule = _material_rule(self, row)
+        if not rule["required"] or rule["purchase_uom"] != row.purchase_uom:
+            frappe.throw(f"Row {row.idx}: Purchase rule does not match the calculated row.")
+        if float(rule["pack_qty"]) <= 0 or not rule["content_uom"]:
+            frappe.throw(f"Row {row.idx}: Invalid purchase package snapshot.")
+        return float(rule["pack_qty"]), rule["content_uom"]
 
     def _build_material_request_items(self):
         """
