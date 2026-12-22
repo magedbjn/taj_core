@@ -477,108 +477,17 @@ class CateringProductionPlan(Document):
         )
 
     def _purchase_pack_spec(self, row):
-        """
-        Return the package content entered in Catering Dish.
-
-        This is used only to match a Catering operational package to an
-        existing ERPNext Item UOM. It never changes Item master data.
-        """
-        snapshot = row.get("purchase_rule_snapshot") if hasattr(row, "get") else None
-        if snapshot:
+        """Use the saved purchase rule, never the current recipe."""
+        snapshot = row.get("purchase_rule_snapshot")
+        if not snapshot:
+            frappe.throw(f"Row {row.idx}: Purchase rule snapshot missing. Recalculate the Production Plan.")
+        try:
             rule = json.loads(snapshot)
+            if not rule["required"] or rule["purchase_uom"] != row.purchase_uom:
+                raise ValueError("Purchase rule does not match the calculated row.")
             return flt(rule["pack_qty"]), rule["content_uom"]
-
-        if not row.dish:
-            return (
-                0.0,
-                None,
-            )
-
-        dish = frappe.get_doc(
-            "Catering Dish",
-            row.dish,
-        )
-
-        if row.row_kind == "Direct Item":
-            return (
-                flt(
-                    dish.get(
-                        "purchase_pack_qty"
-                    )
-                ),
-                dish.get(
-                    "purchase_pack_content_uom"
-                ),
-            )
-
-        matches = []
-
-        for material in (
-            dish.get("materials")
-            or []
-        ):
-            if (
-                material.get(
-                    "material_item"
-                )
-                != row.item_code
-            ):
-                continue
-
-            include = material.get(
-                "include_in_purchase"
-            )
-
-            if (
-                include is not None
-                and not int(
-                    flt(include)
-                )
-            ):
-                continue
-
-            material_purchase_uom = (
-                material.get(
-                    "purchase_uom"
-                )
-                or material.get("uom")
-            )
-
-            if (
-                row.purchase_uom
-                and material_purchase_uom
-                != row.purchase_uom
-            ):
-                continue
-
-            matches.append(
-                material
-            )
-
-        if len(matches) > 1:
-            frappe.throw(
-                f"Dish {row.dish}: multiple purchase rules "
-                f"found for Item {row.item_code}."
-            )
-
-        if not matches:
-            return (
-                0.0,
-                None,
-            )
-
-        material = matches[0]
-
-        return (
-            flt(
-                material.get(
-                    "purchase_pack_qty"
-                )
-            ),
-            material.get(
-                "purchase_pack_content_uom"
-            ),
-        )
+        except (ValueError, TypeError, KeyError) as exc:
+            frappe.throw(f"Row {row.idx}: Invalid purchase rule snapshot. Recalculate the Production Plan.")
 
     def _build_material_request_items(self):
         """
