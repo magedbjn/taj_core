@@ -5,9 +5,15 @@ from frappe.model.document import Document
 
 class CateringSeasonEvidence(Document):
     def validate(self):
+        frappe.get_doc('Catering Season', self.season).check_permission('read')
+        frappe.get_doc('Item', self.item).check_permission('read')
+        if not (self.source_reference or '').strip():
+            frappe.throw('Source Reference is required.')
+        if self.shortage_status not in ('Unknown', 'No Shortage', 'Shortage'):
+            frappe.throw('Invalid shortage status.')
         if self.uom != frappe.db.get_value('Item', self.item, 'stock_uom'):
             frappe.throw('Use the item stock UOM.')
-        if not self.exposures or self.exposures <= 0:
+        if not self.exposures or not math.isfinite(float(self.exposures)) or self.exposures <= 0 or not float(self.exposures).is_integer():
             frappe.throw('Verified exposures must be positive.')
         if not all(math.isfinite(float(q or 0)) for q in (self.issued_qty, self.returned_qty)):
             frappe.throw('Quantities must be finite.')
