@@ -217,8 +217,8 @@ def build_consolidated_requirement(
             )
 
             rounding = (
-                rule["rounding"]
-                or "Exact"
+                "Round Up" if frappe.db.get_value("UOM", mr_uom, "must_be_whole_number")
+                else rule["rounding"] or "Exact"
             )
 
             current = grouped.get(
@@ -447,9 +447,10 @@ def create_consolidated_material_request(
             "requirements in the selected plans."
         )
 
-    company = plans[
-        0
-    ]._default_company()
+    companies = {plan._default_company() for plan in plans}
+    if len(companies) != 1 or not next(iter(companies)):
+        frappe.throw("Consolidated purchase requires Production Plans from the same company.")
+    company = next(iter(companies))
 
     digest = hashlib.sha1(
         "|".join(
