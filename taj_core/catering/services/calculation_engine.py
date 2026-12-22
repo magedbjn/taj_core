@@ -646,6 +646,14 @@ def _calculate_main_material_output_dish(dish, person_qty):
         production_qty = effective
         if output_qty is not None and qty_per_output > 0:
             production_qty = output_qty * qty_per_output
+        elif (
+            output_qty is not None
+            and driver_effective > 0
+            and (_val(m, "material_role") or "Dependent") == "Dependent"
+            and _val(m, "operation_qty_mode") == "Recipe Ratio"
+        ):
+            # Preserve the recipe ratio after rounding the main driver output.
+            production_qty = effective * (output_qty * driver_per_output / driver_effective)
 
         purchase, issue = _material_packaging(m, production_qty, muom)
         purchase_required = int(flt(_val(m, "include_in_purchase") if _val(m, "include_in_purchase") is not None else 1))
@@ -676,7 +684,7 @@ def _calculate_main_material_output_dish(dish, person_qty):
             output_person_capacity=(driver_per_output / (flt(_val(driver, "qty")) / (flt(_val(driver, "for_qty")) or 1.0)) if driver_per_output > 0 and flt(_val(driver, "qty")) > 0 else 0),
             output_approx_weight_qty=flt(_val(dish, "output_approx_weight_qty")),
             output_approx_weight_uom=_val(dish, "output_approx_weight_uom"),
-            note=_val(m, "notes") or "Per Person; production aligned to full output units when Qty / Output is set.",
+            note=_val(m, "notes") or "Per Person demand; production aligned to explicit output quantities or dependent recipe ratio.",
         ))
 
     return result
