@@ -55,6 +55,15 @@ def download(center, mode="All"):
         natural(doc.name),
     ))
     writer = PdfWriter()
+    if mode == "All":
+        menus = list(dict.fromkeys(doc.catering_menu for doc in documents if doc.catering_menu))
+        for name in menus:
+            menu = frappe.get_doc("Catering Menu", name)
+            menu.check_permission("read")
+            if not frappe.has_permission(menu.doctype, "print", doc=menu):
+                frappe.throw("Menu print permission required.", frappe.PermissionError)
+            html = frappe.get_print(menu.doctype, menu.name, print_format="Catering Menu Sheet", doc=menu)
+            get_pdf(html, output=writer)
     for fmt in FORMATS[mode]:
         if fmt == "Catering Distribution Sheet":
             locations = sorted({row.location or "" for doc in documents
