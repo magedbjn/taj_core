@@ -889,6 +889,30 @@ def _calculate_partial_batch_dish(dish, person_qty):
     return result
 
 
+def validate_inline_full_batch_capacity(dish):
+    from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
+    capacity, load_uom = get_capacity(_val(dish, "default_workstation"))
+    driver = _inline_main_driver(dish)
+    driver_qty = _inline_driver_batch_capacity(driver)
+    driver_uom = _val(driver, "uom")
+    if driver_qty <= 0:
+        driver_qty = flt(_val(driver, "full_batch_qty"))
+        driver_uom = _val(driver, "full_batch_uom")
+    if not math.isfinite(driver_qty) or driver_qty <= 0:
+        raise ValueError("Full Batch requires a positive driver batch quantity.")
+    load = _verified_recipe_load(driver, driver_qty, driver_uom, load_uom)
+    for material in _val(dish, "materials", []) or []:
+        if material is driver or (_val(driver, "name") and _val(material, "name") == _val(driver, "name")):
+            continue
+        qty = flt(_val(material, "qty"))
+        if not math.isfinite(qty) or qty <= 0:
+            raise ValueError("Full Batch requires positive material quantities.")
+        load += _verified_recipe_load(material, qty, _val(material, "uom"), load_uom)
+    if not math.isfinite(load) or load > capacity + EPS:
+        raise ValueError(f"Full Batch load {load:g} {load_uom} exceeds workstation capacity {capacity:g} {load_uom}.")
+    return load, capacity, load_uom
+
+
 def _calculate_inline_batch_dish(dish, person_qty):
     """Calculate a Batch Cook dish whose raw-material recipe lives on Catering Dish.
 
@@ -915,6 +939,8 @@ def _calculate_inline_batch_dish(dish, person_qty):
     effective, inc = apply_expected_increase(base, _val(dish, "expected_increase_percent"))
     cap = _inline_driver_batch_capacity(driver)
     full = _recipe_method(dish) == "Full Batch"
+    if full:
+        validate_inline_full_batch_capacity(dish)
     exact_output_qty_per_batch = flt(_val(dish, "batch_output_qty_per_batch"))
     output_person_capacity = flt(_val(dish, "output_person_capacity"))
     batch_person_capacity = flt(_val(dish, "batch_person_capacity"))
