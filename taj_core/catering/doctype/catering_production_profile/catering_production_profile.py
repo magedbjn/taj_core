@@ -1,3 +1,4 @@
+import math
 import frappe
 from frappe.model.document import Document
 from frappe.utils import flt
@@ -5,6 +6,17 @@ from frappe.utils import flt
 
 class CateringProductionProfile(Document):
     def validate(self):
+        for field in ("driver_serving_qty", "driver_serving_for_qty", "driver_batch_qty",
+                      "driver_pack_content_qty", "output_qty_per_batch", "duration_minutes"):
+            value = flt(self.get(field))
+            if not math.isfinite(value) or value < 0:
+                frappe.throw(f"{self.meta.get_label(field)} must be finite and non-negative.")
+        if self.is_default and not self.is_active:
+            frappe.throw("An inactive profile cannot be the default.")
+        if self.is_default and not self.dish:
+            frappe.throw("A default profile requires a Catering Dish.")
+        if self.is_default and self.dish:
+            frappe.get_doc("Catering Dish", self.dish).check_permission("write")
         if flt(self.driver_serving_qty) <= 0 or flt(self.driver_serving_for_qty) <= 0:
             frappe.throw("Driver serving quantities must be greater than zero.")
         if flt(self.driver_batch_qty) <= 0:
