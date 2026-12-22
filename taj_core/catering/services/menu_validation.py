@@ -1,4 +1,6 @@
 import frappe
+import math
+from frappe.utils import flt
 from html import escape
 
 
@@ -15,6 +17,22 @@ def problems(menu):
             errors.append(path+' : inactive '+str(doc.name))
         if doc.doctype=='Catering Menu Dish Line' and not (doc.get('dish') or doc.get('meal_package')):
             errors.append(path+' : unlinked dish '+str(doc.get('notes') or ''))
+        if doc.doctype == 'Catering Menu Dish Line':
+            if doc.get('dish') and doc.get('meal_package'):
+                errors.append(path+' : choose Dish or Meal Package, not both')
+            for fieldname, target, status_field, expected in (
+                ('service_period', 'Catering Service Period', 'disabled', 0),
+                ('meal_type', 'Catering Meal Type', 'is_active', 1),
+                ('service_location', 'Catering Location', 'is_active', 1),
+                ('service_location', 'Catering Location', 'is_service_location', 1),
+            ):
+                value = doc.get(fieldname)
+                if value and frappe.db.get_value(target, value, status_field) != expected:
+                    errors.append(path+' : invalid '+fieldname+' '+value)
+            for fieldname in ('serving_qty', 'serving_for_qty'):
+                value = flt(doc.get(fieldname))
+                if not math.isfinite(value) or value < 0:
+                    errors.append(path+' : invalid '+fieldname)
         for field in doc.meta.fields:
             value=doc.get(field.fieldname)
             if field.fieldtype=='Table':
