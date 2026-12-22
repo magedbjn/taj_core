@@ -1040,6 +1040,7 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
         raise ValueError("Production Profile must be active")
     if profile.dish and profile.dish != _val(dish, "name"):
         raise ValueError("Production Profile belongs to another dish")
+    profile.refresh_item_uoms()
     sq = flt(profile.driver_serving_qty)
     sfq = flt(profile.driver_serving_for_qty) or 1
     su = profile.driver_serving_uom
