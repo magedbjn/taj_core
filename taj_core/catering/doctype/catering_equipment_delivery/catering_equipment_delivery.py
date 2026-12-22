@@ -6,6 +6,10 @@ from frappe.utils import cint
 
 class CateringEquipmentDelivery(Document):
     def validate(self):
+        if self.docstatus == 0:
+            self.status = "Draft"
+            for row in self.items or []:
+                row.returned_qty = 0
         self.validate_header()
         self.prepare_items()
         self.validate_available_qty()
@@ -43,10 +47,17 @@ class CateringEquipmentDelivery(Document):
         if not self.center:
             frappe.throw(_("Please select Center"))
 
+        center = frappe.get_doc("Catering Center", self.center)
+        center.check_permission("read")
+        if center.disabled:
+            frappe.throw(_("Center is disabled"))
+        if not self.posting_date:
+            frappe.throw(_("Posting Date is required"))
+
         if not self.delivered_by:
             frappe.throw(_("Please select Delivered By"))
 
-        if not self.receiver_name:
+        if not (self.receiver_name or "").strip():
             frappe.throw(_("Please enter Receiver Name"))
 
         if not self.items:
