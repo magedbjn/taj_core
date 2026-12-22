@@ -1,4 +1,5 @@
 import re
+import math
 import frappe
 from frappe.model.document import Document
 from frappe.utils import flt
@@ -30,6 +31,9 @@ class CateringCenter(Document):
             self._validate_location_splits()
         if not self.disabled:
             self._validate_active_masters()
+            for row in self.location_splits or []:
+                if row.location and not frappe.db.get_value("Catering Location", row.location, "is_service_location"):
+                    frappe.throw(f"Location Split Row #{row.idx}: Location must be a service location.")
         self.total_base_persons = sum(flt(r.base_persons) for r in (self.clients or []))
         self.total_buffet_persons = sum(flt(r.base_persons) for r in (self.buffets or []))
         if self.buffets and abs(flt(self.total_base_persons) - flt(self.total_buffet_persons)) > 0.0001:
@@ -81,8 +85,13 @@ class CateringCenter(Document):
 
     def _validate_location_splits(self):
         groups={}
+        seen=set()
         for r in self.location_splits or []:
-            if flt(r.percent)<=0: frappe.throw(f"Location Split Row #{r.idx}: Percent must be greater than zero.")
+            if not r.location: frappe.throw(f"Location Split Row #{r.idx}: Location is required.")
+            target=(r.service_period or '',r.meal_type or '',r.location)
+            if target in seen: frappe.throw(f"Location Split Row #{r.idx}: Duplicate location for the same period and meal.")
+            seen.add(target)
+            if not math.isfinite(flt(r.percent)) or flt(r.percent)<=0 or flt(r.percent)>100: frappe.throw(f"Location Split Row #{r.idx}: Percent must be finite and greater than zero, up to 100.")
             key=(r.service_period or '',r.meal_type or '')
             groups[key]=groups.get(key,0)+flt(r.percent)
         for key,total in groups.items():
