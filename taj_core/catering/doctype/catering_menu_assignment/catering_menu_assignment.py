@@ -4,13 +4,17 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import cint, getdate
 
 from taj_core.catering.services.menu_validation import require_menu
 
 
 class CateringMenuAssignment(Document):
     def validate(self):
+        if not (self.assignment_name or '').strip():
+            frappe.throw(_('Assignment Name is required.'))
+        if cint(self.sort_order) < 0:
+            frappe.throw(_('Sort Order cannot be negative.'))
         if not self.valid_from or not self.valid_to:
             frappe.throw(_("Valid From and Valid To are required."))
 
@@ -23,6 +27,7 @@ class CateringMenuAssignment(Document):
             return
 
         season = frappe.get_doc("Catering Season", self.catering_season)
+        season.check_permission("read")
         if not season.is_active:
             frappe.throw(_("Cannot assign a menu to an inactive season."))
         if season.start_date and start < getdate(season.start_date):
@@ -30,7 +35,9 @@ class CateringMenuAssignment(Document):
         if season.end_date and end > getdate(season.end_date):
             frappe.throw(_("Valid To cannot be after the season end."))
 
-        if frappe.db.get_value("Catering Center", self.center, "disabled"):
+        center = frappe.get_doc("Catering Center", self.center)
+        center.check_permission("read")
+        if center.disabled:
             frappe.throw(_("Cannot assign a menu to a disabled center."))
 
         require_menu(self.catering_menu)
