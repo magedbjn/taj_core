@@ -94,19 +94,14 @@ function apply_batch_ui(frm) {
 
     // One visible recipe choice replaces the old Batch Policy + calculation switches.
     frm.toggle_display("recipe_method", is_batch);
-    frm.toggle_display("workstation_load_uom", is_batch && method === "Total Recipe Load");
-    frm.toggle_display("workstation_load_qty", is_batch ? method !== "Full Batch" : ["Heat / Reheat", "Cook / Steam"].includes(frm.doc.production_mode));
     frm.toggle_display("output_container_capacity_qty", is_batch ? method === "Total Recipe Load" : ["Preparation Only", "Cook / Steam"].includes(frm.doc.production_mode));
     frm.toggle_display("batch_output_qty_per_batch", is_batch && method === "Full Batch" && !!frm.doc.output_uom);
 
     if (method === "Main Material Output") {
-        frm.set_df_property("workstation_load_qty", "label", "Output Units / Run");
         frm.set_df_property("output_container_capacity_qty", "label", "Base Qty / Output UOM");
     } else if (method === "Total Recipe Load") {
-        frm.set_df_property("workstation_load_qty", "label", "Recipe Load / Run");
         frm.set_df_property("output_container_capacity_qty", "label", "Recipe Load / Output UOM");
     } else {
-        frm.set_df_property("workstation_load_qty", "label", "Capacity / Run");
         frm.set_df_property("output_container_capacity_qty", "label", "Base Qty / Output UOM");
     }
 
@@ -138,15 +133,11 @@ function sync_simple_uoms(frm) {
         frm.set_value("handling_content_uom", uom);
         frm.set_value("input_qtyuom_same_as_output", 1);
         if (frm.doc.handling_uom) {
-            frm.set_value("workstation_load_uom", frm.doc.handling_uom);
             frm.set_value("output_uom", frm.doc.handling_uom);
         }
     }
     if (["Preparation Only", "Cook / Steam"].includes(frm.doc.production_mode)) {
         frm.set_value("output_container_capacity_uom", uom);
-    }
-    if (frm.doc.production_mode === "Cook / Steam" && frm.doc.output_uom) {
-        frm.set_value("workstation_load_uom", frm.doc.output_uom);
     }
 }
 
@@ -286,12 +277,6 @@ frappe.ui.form.on("Catering Dish", {
     recipe_method(frm) {
         const method = recipe_method(frm);
         frm.set_value("batch_policy", method === "Full Batch" ? "Full Batch Only" : "Partial Batch Allowed");
-        if (method === "Full Batch") {
-            frm.set_value("workstation_load_qty", 0);
-            frm.set_value("workstation_load_uom", "");
-        } else if (method === "Main Material Output" && frm.doc.output_uom) {
-            frm.set_value("workstation_load_uom", frm.doc.output_uom);
-        }
         (frm.doc.materials || []).forEach(row => sync_material_row(frm, row.doctype, row.name));
         apply_batch_ui(frm);
     },
@@ -301,9 +286,6 @@ frappe.ui.form.on("Catering Dish", {
     handling_uom(frm) { sync_simple_uoms(frm); },
     output_uom(frm) {
         sync_simple_uoms(frm);
-        if (frm.doc.production_mode === "Batch Cook" && recipe_method(frm) === "Main Material Output" && frm.doc.output_uom) {
-            frm.set_value("workstation_load_uom", frm.doc.output_uom);
-        }
         apply_batch_ui(frm);
     }
 });
