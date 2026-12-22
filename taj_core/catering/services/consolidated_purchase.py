@@ -214,6 +214,9 @@ def build_consolidated_requirement(
                 rule["pack_qty"]
             )
 
+            if not math.isfinite(pack_qty) or pack_qty < 0:
+                frappe.throw("Invalid purchase package quantity.")
+
             content_uom = (
                 rule["content_uom"]
             )
@@ -242,11 +245,15 @@ def build_consolidated_requirement(
                     f"Purchase is {requested_uom}."
                 )
 
+            if not math.isfinite(raw_purchase_qty):
+                frappe.throw("Invalid raw purchase quantity.")
+
             item = frappe.get_doc(
                 "Item",
                 row.item_code,
             )
 
+            item.check_permission("read")
             if item.get("disabled"):
                 frappe.throw(f"Item {row.item_code} is disabled.")
 
@@ -342,6 +349,8 @@ def build_consolidated_requirement(
     result = []
 
     for row in grouped.values():
+        if not math.isfinite(row["raw_purchase_qty"]):
+            frappe.throw("Invalid aggregated purchase quantity.")
         qty = round_qty(
             row[
                 "raw_purchase_qty"
@@ -390,7 +399,7 @@ def build_consolidated_requirement(
     )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_consolidated_material_request(
     plan_names,
 ):
