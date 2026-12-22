@@ -1,3 +1,5 @@
+import re
+
 import frappe
 from frappe.utils.pdf import get_pdf
 from pypdf import PdfWriter
@@ -33,6 +35,22 @@ def download(center, mode="All"):
         if not frappe.has_permission(doc.doctype, "print", doc=doc):
             frappe.throw("Print permission required.", frappe.PermissionError)
         documents.append(doc)
+    # Master ordering takes precedence; natural ordering handles Day 2 / Day 10.
+    def natural(value):
+        return tuple((0, int(part)) if part.isdigit() else (1, part.casefold())
+                     for part in re.split(r"(\d+)", value or ""))
+
+    def master_order(doctype, name):
+        if not name:
+            return (1, 0, natural(""))
+        value = frappe.db.get_value(doctype, name, "sort_order") or 0
+        return (0 if value > 0 else 1, value, natural(name))
+
+    documents.sort(key=lambda doc: (
+        master_order("Catering Service Period", doc.service_period),
+        master_order("Catering Meal Type", doc.meal_type),
+        natural(doc.name),
+    ))
     writer = PdfWriter()
     for fmt in FORMATS[mode]:
         if fmt == "Catering Distribution Sheet":
