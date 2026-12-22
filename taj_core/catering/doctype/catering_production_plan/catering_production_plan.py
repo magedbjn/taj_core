@@ -419,12 +419,8 @@ class CateringProductionPlan(Document):
         """
         Translate the Catering purchase package into a valid Item UOM.
 
-        Catering can deliberately use a simple operational name such as
-        "Bag" while ERPNext Item master uses "Bag (40k)".
-
-        No Item/UOM master data is modified.  A fallback is accepted only
-        when the Item UOM conversion exactly matches the Catering package
-        content.
+        Require the exact registered Item UOM and verify the saved conversion.
+        No Item/UOM master data is modified.
         """
         stock_uom = item_doc.get(
             "stock_uom"
@@ -494,62 +490,9 @@ class CateringProductionPlan(Document):
 
             return requested_uom, exact_factor
 
-        if expected_factor is None:
-            frappe.throw(
-                f"Item {item_doc.name}: No valid package conversion."
-            )
-
-        candidates = [
-            uom
-            for uom, factor in factors.items()
-            if math.isfinite(factor)
-            and factor > 0
-            and math.isclose(
-                factor, expected_factor,
-                rel_tol=0, abs_tol=1e-7
-            )
-        ]
-
-        purchase_uom = item_doc.get(
-            "purchase_uom"
-        )
-
-        if (
-            purchase_uom
-            and purchase_uom
-            in candidates
-        ):
-            return (
-                purchase_uom,
-                factors[
-                    purchase_uom
-                ],
-            )
-
-        if len(candidates) == 1:
-            matched_uom = (
-                candidates[0]
-            )
-
-            return (
-                matched_uom,
-                factors[
-                    matched_uom
-                ],
-            )
-
-        if not candidates:
-            frappe.throw(
-                f"Item {item_doc.name}: no Item UOM conversion "
-                f"matches Catering package "
-                f"{content_qty:g} {pack_content_uom} "
-                f"for {requested_uom}."
-            )
-
         frappe.throw(
-            f"Item {item_doc.name}: multiple Item UOMs match "
-            f"{content_qty:g} {pack_content_uom}. "
-            "Set the correct Default Purchase UOM on the Item."
+            f"Item {item_doc.name}: Purchase UOM {requested_uom} is not registered on Item. "
+            "Recalculate the Production Plan after correcting Item UOM conversions."
         )
 
     def _purchase_pack_spec(self, row):
