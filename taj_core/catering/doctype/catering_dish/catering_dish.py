@@ -404,8 +404,7 @@ class CateringDish(Document):
             )
             self.recipe_method = method
             if method in {"Main Material Output", "Total Recipe Load"}:
-                expected = self.output_uom if method == "Main Material Output" else None
-                self.workstation_load_qty, self.workstation_load_uom = get_capacity(self.default_workstation, expected)
+                self.workstation_load_qty, self.workstation_load_uom = get_capacity(self.default_workstation)
             self.batch_policy = "Full Batch Only" if method == "Full Batch" else "Partial Batch Allowed"
 
             drivers = self._main_driver_rows()
@@ -445,8 +444,11 @@ class CateringDish(Document):
                 if flt(driver.qty_per_output) <= 0:
                     frappe.throw("Main Material Output requires Main Driver Qty / Output UOM.")
                 if flt(self.workstation_load_qty) <= 0:
-                    frappe.throw("Main Material Output requires Output Units / Run.")
-                self.workstation_load_uom = self.output_uom
+                    frappe.throw("Main Material Output requires Workstation Capacity / Run.")
+                if self.workstation_load_uom != self.output_uom:
+                    from taj_core.catering.services.calculation_engine import _verified_recipe_load
+                    for material in self.materials or []:
+                        _verified_recipe_load(material, flt(material.qty), material.uom, self.workstation_load_uom)
                 for row in self.materials or []:
                     if not row.material_item or flt(row.qty) <= 0 or not row.uom:
                         frappe.throw(f"Recipe Material {row.material_item or ''}: Item, Qty and UOM are required.")
