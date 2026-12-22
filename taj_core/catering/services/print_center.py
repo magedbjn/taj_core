@@ -26,6 +26,9 @@ def download(center, mode="All"):
         fields=["name"], order_by="service_period asc, meal_type asc, name asc",
         limit_page_length=0,
     )
+    expected_count = frappe.db.count("Catering Production Plan", filters={"center": center, "docstatus": ["!=", 2], "calculation_status": ["in", ["Calculated", "Reviewed"]]})
+    if len(plans) != expected_count:
+        frappe.throw("Complete center printing requires access to all eligible production plans.", frappe.PermissionError)
     if not plans:
         frappe.throw("No calculated production plans available.")
     documents = []
