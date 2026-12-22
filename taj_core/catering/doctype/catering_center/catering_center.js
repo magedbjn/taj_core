@@ -1,7 +1,7 @@
 frappe.ui.form.on("Catering Center", {
   refresh(frm) {
     if (!frm.is_new()) {
-      for (const mode of ["Kitchen", "Buffets", "Sites", "Warehouse", "Manager", "All"]) {
+      for (const mode of ["Kitchen", "Sites", "Warehouse", "Manager", "All"]) {
         frm.add_custom_button(__(mode), () => {
           const query = new URLSearchParams({center: frm.doc.name, mode});
           window.open("/api/method/taj_core.catering.services.print_center.download?" + query.toString(), "_blank", "noopener");
