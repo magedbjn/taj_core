@@ -21,7 +21,8 @@
    "fieldtype": "Int",
    "label": "Sequence",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "non_negative": 1
   },
   {
    "fieldname": "service_period",
@@ -51,7 +52,8 @@
   {
    "fieldname": "hijri_day",
    "fieldtype": "Int",
-   "label": "Hijri Day"
+   "label": "Hijri Day",
+   "non_negative": 1
   },
   {
    "fieldname": "hijri_month",
