@@ -19,7 +19,7 @@ def execute(filters=None):
         row[field] = row.get(field, 0) + flt(qty)
 
     plans = frappe.get_list('Catering Production Plan', filters={
-        'season': season, 'calculation_status': ['in', ['Calculated', 'Reviewed']]},
+        'season': season, 'docstatus': ['<', 2], 'calculation_status': ['in', ['Calculated', 'Reviewed']]},
         pluck='name', limit_page_length=0)
     for name in plans:
         doc = frappe.get_doc('Catering Production Plan', name)
@@ -43,7 +43,7 @@ def execute(filters=None):
                      'Waste or Damage': 'waste'}.get(row.return_type)
             if field:
                 add(row.item, row.stock_uom, field, row.stock_qty)
-                if doc.approximate:
+                if doc.approximate and (row.item, row.stock_uom) in totals:
                     totals[(row.item, row.stock_uom)]['approximate'] = 1
     columns = [dict(fieldname='item', label=_('Item'), fieldtype='Link', options='Item', width=180),
                dict(fieldname='uom', label=_('UOM'), fieldtype='Link', options='UOM', width=90)]
