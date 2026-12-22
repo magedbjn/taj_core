@@ -672,19 +672,19 @@
    "fieldname": "workstation_load_qty",
    "fieldtype": "Float",
    "label": "Capacity / Run",
-   "hidden": 0,
-   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && (doc.recipe_method == \"Main Material Output\" || doc.recipe_method == \"Total Recipe Load\"))",
+   "hidden": 1,
    "description": "Capacity per run. For Main Material Output enter Output units/run (e.g. 20 Chafing Dish). For Total Recipe Load enter recipe load/run (e.g. 300).",
-   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && (doc.recipe_method == \"Main Material Output\" || doc.recipe_method == \"Total Recipe Load\"))"
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "workstation_load_uom",
    "fieldtype": "Link",
    "label": "Load UOM",
    "options": "UOM",
-   "hidden": 0,
-   "depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\"",
-   "mandatory_depends_on": "eval:doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\""
+   "hidden": 1,
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "fieldname": "default_temperature",
