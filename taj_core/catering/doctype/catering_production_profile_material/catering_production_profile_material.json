@@ -38,7 +38,8 @@
    "label": "Qty / Full Batch",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "non_negative": 1
   },
   {
    "fieldname": "uom",
@@ -79,7 +80,8 @@
   {
    "fieldname": "purchase_content_qty",
    "fieldtype": "Float",
-   "label": "Base Qty in 1 Purchase UOM"
+   "label": "Base Qty in 1 Purchase UOM",
+   "non_negative": 1
   },
   {
    "fieldname": "purchase_content_uom",
@@ -107,7 +109,8 @@
   {
    "fieldname": "issue_content_qty",
    "fieldtype": "Float",
-   "label": "Base Qty in 1 Issue UOM"
+   "label": "Base Qty in 1 Issue UOM",
+   "non_negative": 1
   },
   {
    "fieldname": "issue_content_uom",
