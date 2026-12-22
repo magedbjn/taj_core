@@ -23,7 +23,9 @@
    "in_list_view": 0,
    "label": "Sort Order",
    "reqd": 0,
-   "hidden": 1
+   "hidden": 0,
+   "non_negative": 1,
+   "description": "Display order of menu sections (ascending)."
   }
  ],
  "grid_page_length": 50,
