@@ -35,14 +35,16 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Dish",
-   "options": "Catering Dish"
+   "options": "Catering Dish",
+   "reqd": 1
   },
   {
    "fetch_from": "dish.default_qty_per_person",
    "fieldname": "qty_per_person",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Qty Per Person"
+   "label": "Qty Per Person",
+   "non_negative": 1
   },
   {
    "fetch_from": "dish.default_uom",
@@ -97,7 +99,8 @@
    "fieldname": "serving_qty",
    "fieldtype": "Float",
    "label": "Serving Qty",
-   "default": "1"
+   "default": "1",
+   "non_negative": 1
   },
   {
    "fieldname": "serving_uom",
@@ -109,7 +112,8 @@
    "fieldname": "serving_for_qty",
    "fieldtype": "Float",
    "label": "Serving For Qty",
-   "default": "1"
+   "default": "1",
+   "non_negative": 1
   },
   {
    "fieldname": "serving_for_uom",
