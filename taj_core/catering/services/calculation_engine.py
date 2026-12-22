@@ -320,6 +320,12 @@ def _attach_cycle_details(result, loads, capacity, uom, duration):
                 raise ValueError("Invalid material production quantity.")
             quantities = [qty * load / total for load in loads[:-1]]
             quantities.append(max(0.0, qty - math.fsum(quantities)))
+            unit = row.get("production_uom")
+            if unit and frappe.db.get_value("UOM", unit, "must_be_whole_number"):
+                # Never silently round a recipe or overload a cycle.
+                if any(not math.isclose(amount, round(amount), rel_tol=0, abs_tol=EPS) for amount in quantities):
+                    raise ValueError(f"{row.get('item_code')}: cycle quantities must be whole {unit}; adjust the recipe or batch size.")
+                quantities = [int(round(amount)) for amount in quantities]
             result["cycle_materials"].append({
                 "item_code": row.get("item_code"),
                 "uom": row.get("production_uom"),
@@ -331,7 +337,7 @@ def _attach_cycle_details(result, loads, capacity, uom, duration):
                     groups[-1][1] += 1
                 else:
                     groups.append([amount, 1])
-            summary = " + ".join(f"{count} x {amount:.6g}" if count > 1 else f"{amount:.6g}" for amount, count in groups)
+            summary = " + ".join(f"{count} x {amount:.10g}" if count > 1 else f"{amount:.6g}" for amount, count in groups)
             note = f"Material per cycle (in order): {summary} {row.get('production_uom') or ''}"
             row["note"] = " | ".join(filter(None, [row.get("note"), note]))
     if result.get("rows") and loads:
@@ -1327,7 +1333,7 @@ def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=No
         for dish_name, source in sources:
             dish = frappe.get_doc("Catering Dish", dish_name)
             if (dish.production_mode == "Heat / Reheat" and "[CAPACITY PENDING]" in (dish.cooking_instructions or "")
-                    and (not dish.default_workstation or flt(dish.workstation_load_qty) <= 0
+                    and (not dish.default_workstation
                          or not dish.handling_uom or flt(dish.handling_content_qty) <= 0)):
                 raise ValueError(f"Reheat capacity pending: {dish_name}")
             demand_factor = flt(
