@@ -64,14 +64,17 @@ def download(center, mode="All"):
                 frappe.throw("Menu print permission required.", frappe.PermissionError)
             html = frappe.get_print(menu.doctype, menu.name, print_format="Catering Menu Sheet", doc=menu)
             get_pdf(html, output=writer)
+    def delivery_row(row):
+        return row.material_role != "Dependent" and (row.output_qty or (not row.production_qty and row.issue_qty))
+
     for fmt in FORMATS[mode]:
         if fmt == "Catering Distribution Sheet":
             locations = sorted({row.location or "" for doc in documents
-                                for row in doc.items if row.output_qty})
+                                for row in doc.items if delivery_row(row)})
             for location in locations:
                 for doc in documents:
                     rows = [row for row in doc.items if (row.location or "") == location]
-                    if not any(row.output_qty for row in rows):
+                    if not any(delivery_row(row) for row in rows):
                         continue
                     # Detached print document; never save the filtered rows.
                     view = frappe.get_doc(doc.as_dict())
