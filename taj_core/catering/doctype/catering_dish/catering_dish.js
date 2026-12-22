@@ -128,7 +128,6 @@ function sync_simple_uoms(frm) {
     if (!uom || frm.doc.production_mode === "Batch Cook") return;
 
     if (frm.doc.purchase_required) {
-        if (!frm.doc.purchase_uom) frm.set_value("purchase_uom", uom);
         frm.set_value("purchase_pack_content_uom", uom);
     }
     if (frm.doc.issue_required) {
@@ -195,10 +194,22 @@ function sync_material_row(frm, cdt, cdn) {
 
 frappe.ui.form.on("Catering Dish", {
     setup(frm) {
+        frm.set_query("issue_uom", () => ({
+            query: "erpnext.controllers.queries.get_item_uom_query",
+            filters: { item_code: frm.doc.item_code || "" }
+        }));
         frm.set_query("issue_uom", "materials", (doc, cdt, cdn) => ({
             query: "erpnext.controllers.queries.get_item_uom_query",
             filters: { item_code: locals[cdt][cdn].material_item || "" }
         }));
+    },
+    async item_code(frm) {
+        const code = frm.doc.item_code;
+        await frm.set_value({purchase_uom: "", issue_uom: ""});
+        if (!code) return;
+        const {message: item} = await frappe.db.get_value("Item", code, ["purchase_uom", "stock_uom"]);
+        if (frm.doc.item_code !== code || !item) return;
+        await frm.set_value({purchase_uom: item.purchase_uom || item.stock_uom, issue_uom: item.stock_uom});
     },
     refresh(frm) {
         apply_batch_ui(frm);
