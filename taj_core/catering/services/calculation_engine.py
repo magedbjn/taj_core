@@ -1013,6 +1013,7 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     if not profile_name:
         return _calculate_inline_batch_dish(dish, person_qty)
     profile = frappe.get_doc("Catering Production Profile", profile_name)
+    profile.check_permission("read")
     if not profile.is_active:
         raise ValueError("Production Profile must be active")
     if profile.dish and profile.dish != _val(dish, "name"):
@@ -1048,6 +1049,8 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     issue = _issue_pack_result(driver_prod, su, profile.driver_issue_uom, profile.driver_issue_content_qty, profile.driver_issue_content_uom, profile.driver_issue_rounding or "Exact")
     result["rows"].append(_row(
         "Ingredient", dish, item_code=profile.driver_item, item_name=profile.driver_item,
+        material_role="Main Driver", purchase_required=1, issue_required=1,
+        purchase_rule_snapshot=frappe.as_json({"required": 1, "purchase_uom": profile.driver_purchase_uom or su, "pack_qty": flt(profile.driver_purchase_content_qty), "content_uom": profile.driver_purchase_content_uom, "rounding": profile.driver_purchase_rounding or "Exact"}),
         base_demand_qty=base, increase_qty=inc, effective_demand_qty=effective, demand_uom=su,
         production_qty=driver_prod, production_uom=su,
         purchase_qty=purchase["qty"], purchase_uom=purchase["uom"], purchase_display=purchase["display"],
@@ -1072,6 +1075,8 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
         purchase, issue = _material_packaging(m, qty, uom, prefix="profile")
         result["rows"].append(_row(
             "Ingredient", dish, item_code=m.material_item, item_name=m.material_item,
+            purchase_required=int(flt(m.include_in_purchase)), issue_required=int(flt(m.include_in_issue)),
+            purchase_rule_snapshot=frappe.as_json({"required": int(flt(m.include_in_purchase)), "purchase_uom": m.purchase_uom or uom, "pack_qty": flt(m.purchase_content_qty), "content_uom": m.purchase_content_uom, "rounding": m.purchase_rounding or "Exact"}),
             production_qty=qty, production_uom=uom,
             purchase_qty=purchase["qty"], purchase_uom=purchase["uom"], purchase_display=purchase["display"],
             issue_qty=issue["qty"], issue_uom=issue["uom"], issue_display=issue["display"],
