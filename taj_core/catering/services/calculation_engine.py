@@ -379,6 +379,24 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
     su = (serving.get("serving_uom") if isinstance(serving, dict) else None) or _val(dish, "serving_uom")
     sfq = flt(serving.get("serving_for_qty") if isinstance(serving, dict) else None) or flt(_val(dish, "serving_for_qty")) or 1
     sfu = (serving.get("serving_for_uom") if isinstance(serving, dict) else None) or _val(dish, "serving_for_uom") or "Person"
+    # Work on a detached mapping so preview never changes the saved recipe.
+    from taj_core.catering.services.purchase_requirements import item_uom_ratio
+    dish = dict(dish) if isinstance(dish, dict) else dish.as_dict()
+    if any(int(flt(_val(dish, flag) if _val(dish, flag) is not None else 1))
+           for flag in ("purchase_required", "issue_required")):
+        item = frappe.get_doc("Item", _val(dish, "item_code"))
+        item.check_permission("read")
+        if item.disabled:
+            raise ValueError(f"Disabled Item: {item.name}")
+        if int(flt(_val(dish, "purchase_required") if _val(dish, "purchase_required") is not None else 1)):
+            target = item.purchase_uom or item.stock_uom
+            dish.update(purchase_uom=target, purchase_pack_qty=float(item_uom_ratio(item, su, target)),
+                        purchase_pack_content_uom=su)
+        if int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)):
+            target = _val(dish, "issue_uom") or item.stock_uom
+            dish.update(issue_uom=target, issue_conversion_qty=float(item_uom_ratio(item, su, target)),
+                        issue_conversion_uom=su)
+
     if sfu != "Person":
         raise ValueError("Current demand engine expects the serving denominator to be Person.")
 
