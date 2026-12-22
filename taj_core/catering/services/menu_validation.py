@@ -11,6 +11,8 @@ def problems(menu):
             errors.append(path+' : circular reference'); return
         if doc.get('disabled') or doc.get('docstatus')==2:
             errors.append(path+' : disabled or cancelled '+str(doc.name))
+        if doc.doctype in ('Catering Dish', 'Catering Production Profile') and not doc.get('is_active'):
+            errors.append(path+' : inactive '+str(doc.name))
         if doc.doctype=='Catering Menu Dish Line' and not (doc.get('dish') or doc.get('meal_package')):
             errors.append(path+' : unlinked dish '+str(doc.get('notes') or ''))
         for field in doc.meta.fields:
