@@ -48,6 +48,13 @@ class CateringProductionProfile(Document):
             if flt(self.driver_pack_content_qty) <= 0 or self.driver_pack_content_uom != self.driver_serving_uom:
                 frappe.throw("When Driver Batch UOM differs from Driver UOM, set Driver Base Qty in 1 Batch UOM using the same Driver UOM.")
 
+        if self.is_active:
+            from taj_core.catering.services.calculation_engine import validate_profile_capacity
+            try:
+                validate_profile_capacity(self)
+            except (ValueError, ArithmeticError) as exc:
+                frappe.throw(str(exc))
+
     def refresh_item_uoms(self):
         from taj_core.catering.services.purchase_requirements import item_uom_ratio
 
