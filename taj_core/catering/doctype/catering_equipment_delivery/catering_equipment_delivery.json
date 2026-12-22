@@ -28,13 +28,15 @@
    "default": "Today",
    "fieldname": "posting_date",
    "fieldtype": "Date",
-   "label": "Posting Date"
+   "label": "Posting Date",
+   "reqd": 1
   },
   {
    "fieldname": "center",
    "fieldtype": "Link",
    "label": "Center",
-   "options": "Catering Center"
+   "options": "Catering Center",
+   "reqd": 1
   },
   {
    "fetch_from": "center.center_name",
@@ -47,18 +49,22 @@
    "fieldname": "delivered_by",
    "fieldtype": "Link",
    "label": "Delivered By",
-   "options": "User"
+   "options": "User",
+   "reqd": 1
   },
   {
    "fieldname": "receiver_name",
    "fieldtype": "Data",
-   "label": "Receiver Name"
+   "label": "Receiver Name",
+   "reqd": 1
   },
   {
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Draft\nDelivered\nPartially Returned\nReturned\nClosed"
+   "options": "Draft\nDelivered\nPartially Returned\nReturned\nClosed",
+   "read_only": 1,
+   "default": "Draft"
   },
   {
    "fieldname": "section_break_xihh",
@@ -68,7 +74,8 @@
    "fieldname": "items",
    "fieldtype": "Table",
    "label": "Items",
-   "options": "Catering Equipment Delivery Item"
+   "options": "Catering Equipment Delivery Item",
+   "reqd": 1
   },
   {
    "fieldname": "amended_from",
@@ -102,7 +109,10 @@
    "report": 1,
    "role": "System Manager",
    "share": 1,
-   "write": 1
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   }
  ],
  "row_format": "Dynamic",
