@@ -24,6 +24,14 @@ class CateringMenu(Document):
                 "Previous Menu cannot be the same Menu."
             )
 
+        seen = {self.name} if self.name else set()
+        previous = self.previous_menu
+        while previous:
+            if previous in seen:
+                frappe.throw("Circular Previous Menu reference is not allowed.")
+            seen.add(previous)
+            previous = frappe.db.get_value("Catering Menu", previous, "previous_menu")
+
         existing = frappe.db.exists(
             "Catering Menu",
             {
@@ -61,6 +69,7 @@ class CateringMenu(Document):
                 "Save the Menu before copying it."
             )
 
+        self.check_permission("read")
         new_doc = frappe.copy_doc(self)
 
         new_doc.name = None
