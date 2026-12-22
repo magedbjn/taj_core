@@ -318,16 +318,25 @@ class CateringDish(Document):
     def _validate_packaging(self):
         if self.production_mode == "Batch Cook":
             return
-        if self.purchase_required:
-            self._validate_packaging_pair(
-                "Purchase", self.serving_uom, self.purchase_uom,
-                self.purchase_pack_qty, self.purchase_pack_content_uom,
-            )
-        if self.issue_required:
-            self._validate_packaging_pair(
-                "Issue", self.serving_uom, self.issue_uom,
-                self.issue_conversion_qty, self.issue_conversion_uom,
-            )
+        from taj_core.catering.services.purchase_requirements import item_uom_ratio
+
+        if not self.purchase_required and not self.issue_required:
+            return
+        item = frappe.get_doc("Item", self.item_code)
+        item.check_permission("read")
+        if item.disabled:
+            frappe.throw(f"Disabled Item: {item.name}")
+        try:
+            if self.purchase_required:
+                self.purchase_uom = item.purchase_uom or item.stock_uom
+                self.purchase_pack_qty = float(item_uom_ratio(item, self.serving_uom, self.purchase_uom))
+                self.purchase_pack_content_uom = self.serving_uom
+            if self.issue_required:
+                self.issue_uom = self.issue_uom or item.stock_uom
+                self.issue_conversion_qty = float(item_uom_ratio(item, self.serving_uom, self.issue_uom))
+                self.issue_conversion_uom = self.serving_uom
+        except (ValueError, ArithmeticError) as exc:
+            frappe.throw(str(exc))
 
     def _validate_batch_output(self):
         if flt(self.batch_person_capacity) < 0:
