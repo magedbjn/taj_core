@@ -478,6 +478,8 @@ class CateringDish(Document):
                 row.for_qty = 1
                 row.for_uom = None
                 self._validate_material_packaging(row)
+            from taj_core.catering.services.calculation_engine import validate_inline_full_batch_capacity
+            validate_inline_full_batch_capacity(self)
             self._sync_legacy_inline_batch_driver()
             return
 
