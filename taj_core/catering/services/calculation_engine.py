@@ -1192,6 +1192,29 @@ def _calculate_inline_batch_dish(dish, person_qty):
         _attach_cycle_details(result, [full_load] * result["runs"], full_capacity, full_uom, flt(_val(dish, "default_duration_minutes")))
     return result
 
+def validate_profile_capacity(profile):
+    from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
+    from taj_core.catering.services.purchase_requirements import item_uom_ratio
+    capacity, uom = get_capacity(profile.workstation)
+    def load(item_code, qty, source_uom):
+        if not math.isfinite(qty) or qty <= 0:
+            raise ValueError("Profile batch material quantity must be positive and finite.")
+        if source_uom == uom:
+            return qty
+        item = frappe.get_doc("Item", item_code)
+        item.check_permission("read")
+        ratio = float(item_uom_ratio(item, source_uom, uom))
+        if not math.isfinite(ratio) or ratio <= 0:
+            raise ValueError("Invalid profile load conversion.")
+        return qty / ratio
+    total = load(profile.driver_item, _driver_batch_capacity(profile), profile.driver_serving_uom)
+    for row in profile.materials or []:
+        total += load(row.material_item, flt(row.qty_per_batch), row.uom)
+    if not math.isfinite(total) or total > capacity + EPS:
+        raise ValueError(f"Profile batch load {total:g} {uom} exceeds workstation capacity {capacity:g} {uom}.")
+    return total, capacity, uom
+
+
 def _calculate_batch_dish(dish, person_qty, profile_name):
     # Defensive fallback for legacy/direct callers. A Production Profile is optional
     # for Batch Cook in v5.4+: when no profile is selected, calculate from the
@@ -1205,6 +1228,7 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
     if profile.dish and profile.dish != _val(dish, "name"):
         raise ValueError("Production Profile belongs to another dish")
     profile.refresh_item_uoms()
+    full_load, equipment_capacity, equipment_uom = validate_profile_capacity(profile)
     sq = flt(profile.driver_serving_qty)
     sfq = flt(profile.driver_serving_for_qty) or 1
     su = profile.driver_serving_uom
@@ -1271,6 +1295,9 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
             batch_size=flt(m.qty_per_batch), batch_uom=uom,
             note=m.notes or "",
         ))
+    # Profile batch size is the approved recipe size, not the equipment maximum.
+    loads = _capacity_loads(full_load * batch_factor, full_load, result["runs"])
+    _attach_cycle_details(result, loads, equipment_capacity, equipment_uom, flt(profile.duration_minutes))
     return result
 
 
