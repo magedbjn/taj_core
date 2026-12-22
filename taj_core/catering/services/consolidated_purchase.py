@@ -25,8 +25,12 @@ def _material_rule(
                 raise ValueError("Invalid purchase flag")
             if not math.isfinite(float(rule["pack_qty"])) or float(rule["pack_qty"]) < 0:
                 raise ValueError("Invalid package quantity")
+            if rule["rounding"] not in ("Exact", "Round Up", "Round Down", "Nearest Whole", "Half Round"):
+                raise ValueError("Invalid rounding rule")
+            if rule["required"] and (float(rule["pack_qty"]) <= 0 or not rule["content_uom"] or not rule["purchase_uom"]):
+                raise ValueError("Incomplete required purchase conversion")
             return rule
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, OverflowError):
             frappe.throw(f"Plan {plan.name}, row #{row.idx}: invalid purchase rule snapshot.")
 
     frappe.throw(
