@@ -1,8 +1,7 @@
-// Copyright (c) 2026, Maged Bajandooh and contributors
-// For license information, please see license.txt
-
-// frappe.ui.form.on("Catering Menu Line Role", {
-// 	refresh(frm) {
-
-// 	},
-// });
+frappe.ui.form.on("Catering Menu Line Role", {
+    setup(frm) {
+        frm.set_query("default_row_type", () => ({
+            filters: { is_active: 1 }
+        }));
+    }
+});
