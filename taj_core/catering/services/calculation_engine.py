@@ -303,6 +303,29 @@ def _row(kind, dish, **kw):
     return d
 
 
+def _attach_cycle_details(result, loads, capacity, uom, duration):
+    result.update(cycle_loads=loads, capacity_qty=capacity, capacity_uom=uom,
+                  total_cooking_time_minutes=len(loads) * duration)
+    if result.get("rows") and loads:
+        # Persist the operational summary through the existing plan row note.
+        # Compress repeated full cycles so large plans remain readable.
+        groups = []
+        for load in loads:
+            if groups and math.isclose(groups[-1][0], load, rel_tol=0, abs_tol=EPS):
+                groups[-1][1] += 1
+            else:
+                groups.append([load, 1])
+        summary = " + ".join(f"{count} x {load:g}" if count > 1 else f"{load:g}" for load, count in groups)
+        row = result["rows"][0]
+        note = f"Cycles: {summary} {uom} | Capacity: {capacity:g} {uom} | Total cooking: {len(loads) * duration:g} min"
+        row["note"] = " | ".join(filter(None, [row.get("note"), note]))
+    return result
+
+
+def _capacity_loads(total, capacity, runs):
+    return [min(capacity, max(0.0, total - i * capacity)) for i in range(runs or 0)]
+
+
 def _workstation_cycle(dish, quantity, uom):
     """Calculate cycles consistently for heating and steaming."""
     capacity = flt(_val(dish, "workstation_load_qty"))
@@ -490,17 +513,6 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
 
     purchase, issue = _dish_packaging(dish, production_qty, su)
     result["runs"] = runs; result["output_qty"] = output_qty; result["output_uom"] = output_uom
-    if mode in {"Heat / Reheat", "Cook / Steam"}:
-        load = handling_qty if mode == "Heat / Reheat" else output_qty
-        capacity = flt(_val(dish, "workstation_load_qty"))
-        capacity_uom = _val(dish, "workstation_load_uom")
-        loads = [min(capacity, max(0.0, load - i * capacity)) for i in range(runs)]
-        result.update(
-            cycle_loads=loads,
-            capacity_qty=capacity,
-            capacity_uom=capacity_uom,
-            total_cooking_time_minutes=runs * time,
-        )
     # Simple dish: one summary row. Output is NOT repeated as a second row.
     result["rows"].append(_row(
         "Ingredient", dish,
@@ -519,6 +531,12 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         output_qty=output_qty, output_uom=output_uom,
         note=_val(dish, "cooking_instructions") or "",
     ))
+    if mode in {"Heat / Reheat", "Cook / Steam"}:
+        load = handling_qty if mode == "Heat / Reheat" else output_qty
+        capacity = flt(_val(dish, "workstation_load_qty"))
+        capacity_uom = _val(dish, "workstation_load_uom")
+        loads = [min(capacity, max(0.0, load - i * capacity)) for i in range(runs)]
+        _attach_cycle_details(result, loads, capacity, capacity_uom, time)
     return result
 
 
@@ -726,6 +744,7 @@ def _calculate_main_material_output_dish(dish, person_qty):
             note=_val(m, "notes") or "Per Person demand; production aligned to explicit output quantities or dependent recipe ratio.",
         ))
 
+    _attach_cycle_details(result, _capacity_loads(total_load or 0, capacity, runs), capacity, load_uom, flt(_val(dish, "default_duration_minutes")))
     return result
 
 
@@ -886,6 +905,7 @@ def _calculate_partial_batch_dish(dish, person_qty):
             note=_val(m, "notes") or "Per Person / Partial last Kettle run allowed",
         ))
 
+    _attach_cycle_details(result, _capacity_loads(total_load, load_per_run, runs), load_per_run, load_uom, flt(_val(dish, "default_duration_minutes")))
     return result
 
 
@@ -940,7 +960,7 @@ def _calculate_inline_batch_dish(dish, person_qty):
     cap = _inline_driver_batch_capacity(driver)
     full = _recipe_method(dish) == "Full Batch"
     if full:
-        validate_inline_full_batch_capacity(dish)
+        full_load, full_capacity, full_uom = validate_inline_full_batch_capacity(dish)
     exact_output_qty_per_batch = flt(_val(dish, "batch_output_qty_per_batch"))
     output_person_capacity = flt(_val(dish, "output_person_capacity"))
     batch_person_capacity = flt(_val(dish, "batch_person_capacity"))
@@ -1140,6 +1160,8 @@ def _calculate_inline_batch_dish(dish, person_qty):
             runs=(result["runs"] if basis == "Per Full Batch" else None),
             note=_val(m, "notes") or basis,
         ))
+    if full and result["runs"] is not None:
+        _attach_cycle_details(result, [full_load] * result["runs"], full_capacity, full_uom, flt(_val(dish, "default_duration_minutes")))
     return result
 
 def _calculate_batch_dish(dish, person_qty, profile_name):
