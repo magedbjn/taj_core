@@ -374,7 +374,11 @@ class CateringDish(Document):
                 and not self.handling_uom and not flt(self.handling_content_qty)):
             return
 
+        # Central equipment capacity is authoritative; legacy fields are derived.
+        from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
         if mode in {"Heat / Reheat", "Cook / Steam"}:
+            expected = self.handling_uom if mode == "Heat / Reheat" else self.output_uom
+            self.workstation_load_qty, self.workstation_load_uom = get_capacity(self.default_workstation, expected)
             if not self.default_workstation:
                 frappe.throw(f"{mode} requires a Workstation.")
             if flt(self.workstation_load_qty) <= 0 or not self.workstation_load_uom:
@@ -399,6 +403,9 @@ class CateringDish(Document):
                 "Total Recipe Load" if (self.batch_policy or "") == "Partial Batch Allowed" else "Full Batch"
             )
             self.recipe_method = method
+            if method in {"Main Material Output", "Total Recipe Load"}:
+                expected = self.output_uom if method == "Main Material Output" else None
+                self.workstation_load_qty, self.workstation_load_uom = get_capacity(self.default_workstation, expected)
             self.batch_policy = "Full Batch Only" if method == "Full Batch" else "Partial Batch Allowed"
 
             drivers = self._main_driver_rows()
