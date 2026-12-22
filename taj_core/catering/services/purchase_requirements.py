@@ -27,6 +27,13 @@ def factors(item):
     return result
 
 
+def required_stock_quantity(persons, qty, base, increase_percent, factor):
+    increase = D(str(increase_percent or 0))
+    if not increase.is_finite() or increase < 0:
+        raise ValueError('Invalid increase')
+    return positive(persons, 'persons') * positive(qty, 'rate') / positive(base, 'basis') * (1 + increase / 100) * positive(factor, 'stock conversion')
+
+
 def pack(stock_qty, factor, whole):
     qty = stock_qty / positive(factor, 'purchase factor')
     return qty.to_integral_value(rounding=ROUND_CEILING) if whole else qty
@@ -73,9 +80,7 @@ def preview(contexts, purchase_units=None):
                         item = frappe.get_doc('Item',code); item.check_permission('read'); items[code] = (item,factors(item))
                     item,f = items[code]
                     if item.disabled or not item.is_purchase_item: raise ValueError('Not eligible for purchase')
-                    increase = D(str(dish.expected_increase_percent or 0))
-                    if not increase.is_finite() or increase < 0: raise ValueError('Invalid increase')
-                    amount = persons * positive(qty,'rate') / positive(base,'basis') * (1+increase/100) * f[uom]
+                    amount = required_stock_quantity(persons, qty, base, dish.expected_increase_percent, f[uom])
                     totals[code] += amount
                     trace.append(dict(context=key,line=line.name,item=code,stock_qty=str(amount)))
                 except (ValueError, KeyError, ArithmeticError) as e:
