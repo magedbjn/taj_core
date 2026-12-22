@@ -508,39 +508,22 @@ def _inline_driver_batch_capacity(driver):
 
 
 def _batch_unit_packaging(row, batch_qty_total, batch_uom):
-    """Purchase/issue a Main Driver directly in its operational Batch UOM.
+    """Convert operational batch quantity to actual Item purchase/issue UOMs."""
+    from taj_core.catering.services.purchase_requirements import item_uom_ratio
 
-    This avoids forcing a variable pack conversion. Example: if one run uses 11
-    Carton chicken and purchase/issue are also Carton, 3 runs require 33 Carton.
-    """
-    purchase = _none_package()
-    issue = _none_package()
-    if int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
-        target = _val(row, "purchase_uom") or batch_uom
-        if target == batch_uom:
-            qty = round_qty(batch_qty_total, _val(row, "purchase_rounding") or "Exact")
-            purchase = {
-                "qty": qty, "uom": target, "display": f"{qty:g} {target or ''}".strip(),
-                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": True,
-            }
-        else:
-            purchase = {
-                "qty": 0.0, "uom": target, "display": f"INCOMPLETE: {target}",
-                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": False,
-            }
-    if int(flt(_val(row, "include_in_warehouse_issue") if _val(row, "include_in_warehouse_issue") is not None else 1)):
-        target = _val(row, "issue_uom") or batch_uom
-        if target == batch_uom:
-            qty = round_qty(batch_qty_total, _val(row, "issue_rounding") or "Exact")
-            issue = {
-                "qty": qty, "uom": target, "display": f"{qty:g} {target or ''}".strip(),
-                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": True,
-            }
-        else:
-            issue = {
-                "qty": 0.0, "uom": target, "display": f"INCOMPLETE: {target}",
-                "base_equivalent": 0.0, "difference_qty": 0.0, "complete": False,
-            }
+    item = frappe.get_doc("Item", _val(row, "material_item"))
+    item.check_permission("read")
+    purchase, issue = _none_package(), _none_package()
+    if int(flt(_val(row, "include_in_purchase", 1))):
+        target = item.purchase_uom or item.stock_uom
+        factor = float(item_uom_ratio(item, batch_uom, target))
+        purchase = package_result(batch_qty_total, batch_uom, target, factor, batch_uom,
+                                  _val(row, "purchase_rounding") or "Exact")
+    if int(flt(_val(row, "include_in_warehouse_issue", 1))):
+        target = _val(row, "issue_uom") or item.stock_uom
+        factor = float(item_uom_ratio(item, batch_uom, target))
+        issue = _issue_pack_result(batch_qty_total, batch_uom, target, factor, batch_uom,
+                                   _val(row, "issue_rounding") or "Exact")
     return purchase, issue
 
 
