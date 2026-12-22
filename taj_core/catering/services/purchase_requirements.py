@@ -27,6 +27,15 @@ def factors(item):
     return result
 
 
+def item_uom_ratio(item, base_uom, target_uom):
+    """Quantity in base UOM contained in one target UOM."""
+    conversions = factors(item)
+    for unit in (base_uom, target_uom):
+        if unit not in conversions:
+            raise ValueError(f"Missing UOM conversion for {item.name}: {unit}")
+    return conversions[target_uom] / conversions[base_uom]
+
+
 def required_stock_quantity(persons, qty, base, increase_percent, factor):
     increase = D(str(increase_percent or 0))
     if not increase.is_finite() or increase < 0:
@@ -87,7 +96,9 @@ def preview(contexts, purchase_units=None):
                     blockers.append([line.name,code,str(e)])
     result = []
     for code,amount in sorted(totals.items()):
-        item,f = items[code]; unit = purchase_units.get(code) or item.purchase_uom or item.stock_uom
+        item,f = items[code]; unit = item.purchase_uom or item.stock_uom
+        if purchase_units.get(code) and purchase_units[code] != unit:
+            blockers.append([code, 'Purchase UOM must match Item', unit]); continue
         if unit not in f:
             blockers.append([code,'Missing purchase conversion',unit]); continue
         whole = bool(frappe.db.get_value('UOM',unit,'must_be_whole_number'))
