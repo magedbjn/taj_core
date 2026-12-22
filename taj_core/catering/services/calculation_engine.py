@@ -64,10 +64,11 @@ def package_result(required_qty, base_uom, target_uom=None, content_qty=0, conte
     if not math.isfinite(required_qty) or required_qty < 0:
         raise ValueError("Package requirement must be finite and non-negative.")
     if not target_uom or target_uom == base_uom:
+        out = round_qty(required_qty, "Round Up" if base_uom and frappe.db.get_value("UOM", base_uom, "must_be_whole_number") else rounding)
         return {
-            "qty": required_qty, "uom": base_uom,
-            "display": f"{required_qty:g} {base_uom or ''}".strip(),
-            "base_equivalent": required_qty, "difference_qty": 0.0, "complete": True,
+            "qty": out, "uom": base_uom,
+            "display": f"{out:g} {base_uom or ''}".strip(),
+            "base_equivalent": out, "difference_qty": out - required_qty, "complete": True,
         }
     content_qty = flt(content_qty)
     if not math.isfinite(content_qty) or content_qty <= 0 or not content_uom or content_uom != base_uom:
@@ -76,7 +77,7 @@ def package_result(required_qty, base_uom, target_uom=None, content_qty=0, conte
             "base_equivalent": 0.0, "difference_qty": -required_qty, "complete": False,
         }
     raw = required_qty / content_qty
-    out = round_qty(raw, rounding)
+    out = round_qty(raw, "Round Up" if frappe.db.get_value("UOM", target_uom, "must_be_whole_number") else rounding)
     equiv = out * content_qty
     if not math.isfinite(equiv):
         raise ValueError("Package equivalent must be finite.")
@@ -187,7 +188,7 @@ def _issue_pack_result(qty, base_uom, target_uom=None, content_qty=0, content_uo
     # Apply explicit issue rounding even for identical UOMs.
     if not target_uom or target_uom == base_uom:
         required = flt(qty)
-        issued = round_qty(required, rounding)
+        issued = round_qty(required, "Round Up" if base_uom and frappe.db.get_value("UOM", base_uom, "must_be_whole_number") else rounding)
         return {
             "qty": issued,
             "uom": base_uom,
@@ -517,12 +518,18 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         return result
 
     if mode == "Heat / Reheat":
+        # Round executable input before calculating handling containers, not to a full basket.
+        input_qty = effective
+        if su and frappe.db.get_value("UOM", su, "must_be_whole_number"):
+            input_qty = round_qty(effective, "Round Up")
+        elif (_val(dish, "issue_uom") or su) == su and _val(dish, "issue_rounding") == "Round Up":
+            input_qty = round_qty(effective, "Round Up")
         handling = package_result(
-            effective, su, _val(dish, "handling_uom"), _val(dish, "handling_content_qty"),
+            input_qty, su, _val(dish, "handling_uom"), _val(dish, "handling_content_qty"),
             _val(dish, "handling_content_uom"), "Round Up",
         )
         # Handling units are capacity/containers. Do not inflate food qty just because last basket may be partial.
-        production_qty = effective
+        production_qty = input_qty
         handling_qty = handling["qty"] if handling["complete"] else 0
         handling_uom = handling["uom"]
         if int(flt(_val(dish, "input_qtyuom_same_as_output"))):
@@ -530,7 +537,7 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         else:
             cap_qty = flt(_val(dish, "output_container_capacity_qty")); cap_uom = _val(dish, "output_container_capacity_uom"); ou = _val(dish, "output_uom")
             if ou and cap_qty > 0 and cap_uom == su:
-                raw = effective / cap_qty
+                raw = input_qty / cap_qty
                 output_qty = math.ceil(raw - EPS) if int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1)) else raw
                 output_uom = ou
                 if int(flt(_val(dish, "output_full_units_only") if _val(dish, "output_full_units_only") is not None else 1)):
