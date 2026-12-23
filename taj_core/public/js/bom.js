@@ -472,6 +472,7 @@ async function refetchFromProductProposal(
 }
 
 async function processProductProposalDataOptimized(frm, pp_doc) {
+  let previousItems = null;
   try {
     const bom_qty = flt(frm.doc.quantity);
     const pp_qty = flt(pp_doc.quantity);
@@ -594,6 +595,7 @@ async function processProductProposalDataOptimized(frm, pp_doc) {
       );
     }
 
+    previousItems = (frm.doc.items || []).map(row => ({...row}));
     frm.clear_table('items');
 
     const total = preparedRows.length;
@@ -678,6 +680,15 @@ async function processProductProposalDataOptimized(frm, pp_doc) {
     });
     setTimeout(() => frappe.hide_progress(), 700);
   } catch (error) {
+    if (previousItems !== null) {
+      frm.clear_table('items');
+      previousItems.forEach(old => {
+        const {name, doctype, parent, parenttype, parentfield, idx, ...values} = old;
+        frm.add_child('items', values);
+      });
+      frm.refresh_field('items');
+      frm.dirty();
+    }
     console.error(error);
     frappe.hide_progress();
     frappe.msgprint(
@@ -701,6 +712,12 @@ async function addBOMItemWithConversion(frm, pp_item, item_code, uom, final_qty,
   await frappe.model.set_value(row.doctype, row.name, 'qty', flt(final_qty));
   await frappe.model.set_value(row.doctype, row.name, 'uom', uom);
   await frappe.model.set_value(row.doctype, row.name, 'description', pp_item.item_name || row.description);
+  if (pp_item.pre_bom) {
+    await frappe.model.set_value(row.doctype, row.name, 'bom_no', pp_item.pre_bom);
+  }
+  if (pp_item.operation) {
+    await frappe.model.set_value(row.doctype, row.name, 'operation', pp_item.operation);
+  }
 
   // ✅ الحقول المخصصة من PP -> BOM Item
   await frappe.model.set_value(row.doctype, row.name, 'taj_process_type', pp_item.procees_type || null);
