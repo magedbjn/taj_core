@@ -1670,6 +1670,36 @@ def validate_bom_trial_source(doc, method=None):
         )
 
 
+    # Preserve historical links on existing BOMs; validate new source selections.
+    previous = doc.get_doc_before_save()
+    if previous and (
+        previous.get("taj_product_proposal") == proposal_name
+        and previous.get("taj_product_proposal_trial") == trial_name
+    ):
+        return
+
+    from math import isfinite
+
+    if not trial.items:
+        frappe.throw(_("The selected Trial has no formulation items."))
+
+    for row in trial.items:
+        qty = flt(row.qty)
+        if not row.item_code or not row.uom or not isfinite(qty) or qty <= 0:
+            frappe.throw(
+                _("Trial row {0}: resolve the Item Code, UOM and positive quantity in R&D before creating a BOM.").format(row.idx)
+            )
+        if not frappe.db.exists("Item", row.item_code) or frappe.db.get_value("Item", row.item_code, "disabled"):
+            frappe.throw(_("Trial row {0}: Item is missing or disabled.").format(row.idx))
+        if row.pre_bom:
+            prep = frappe.get_doc("BOM", row.pre_bom)
+            prep_qty = flt(prep.quantity)
+            if prep.docstatus != 1 or not prep.is_active or not isfinite(prep_qty) or prep_qty <= 0:
+                frappe.throw(_("Trial row {0}: Preparation BOM {1} must be active, submitted and have a positive quantity.").format(row.idx, row.pre_bom))
+            if prep.item != row.item_code and not any(material.item_code == row.item_code for material in prep.items):
+                frappe.throw(_("Trial row {0}: Preparation BOM {1} does not match the material.").format(row.idx, row.pre_bom))
+
+
 @frappe.whitelist()
 def get_bom_trial_snapshot(
     product_proposal,
