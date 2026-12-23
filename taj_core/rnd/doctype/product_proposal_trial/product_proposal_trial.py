@@ -27,6 +27,7 @@ COOKING_SHEET_TEMPLATE = "rnd/templates/trial_run_cooking_sheet.html"
 
 
 SNAPSHOT_FIELDS = (
+    "estimated_unit_cost",
     "item_code",
     "item_name",
     "qty",
@@ -1010,6 +1011,9 @@ class ProductProposalTrial(Document):
             )
 
             if not item:
+                if not row.item_code and flt(row.get("estimated_unit_cost")) > 0:
+                    summary["costed"] += 1
+                    continue
                 self.clear_cost_snapshot(
                     row,
                     "Missing Item",
@@ -1136,7 +1140,25 @@ class ProductProposalTrial(Document):
 
         total_cost = 0
 
+        from math import isfinite
+
         for row in self.items or []:
+            estimate = flt(row.get("estimated_unit_cost"))
+            if not row.item_code and estimate:
+                qty = flt(row.qty)
+                if not isfinite(estimate) or estimate < 0 or not isfinite(qty) or qty <= 0 or not row.uom:
+                    frappe.throw(_("Trial row {0}: estimated cost requires a positive quantity, UOM and finite positive rate.").format(row.idx))
+                row.stock_uom = None
+                row.stock_qty = 0
+                row.conversion_factor = 0
+                row.unit_cost = estimate
+                row.amount = qty * estimate
+                row.cost_source = "Manual"
+                row.cost_status = "OK"
+                total_cost += row.amount
+                continue
+            if row.cost_source == "Manual":
+                self.clear_cost_snapshot(row, "Missing Cost" if row.item_code else "Missing Item")
             if (
                 row.cost_status == "OK"
                 and flt(
