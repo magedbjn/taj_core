@@ -33,21 +33,8 @@ class ProductProposal(Document):
         if self.sensory_decision == "Open":
             frappe.throw(_("Cannot submit while Sensory Decision is 'Open'."))
 
-        # 2) إذا القرار Approve، تأكد أن كل pp_items لها item_code
-        if self.sensory_decision == "Approve":
-            missing = []
-
-            for row in (self.get("pp_items") or []):
-                if not row.item_code:
-                    missing.append(cstr(row.idx))
-
-            if missing:
-                frappe.throw(
-                    _(
-                        "Cannot submit with Sensory Decision 'Approve'. "
-                        "Please set Item Code for all rows in Raw Materials table. Missing in rows: {0}"
-                    ).format(", ".join(missing))
-                )
+        # R&D approval is independent of production readiness. Sample materials
+        # may remain uncoded; production BOM import must validate Item links.
 
         # 3) تعبئة pre_bom قبل Submit
         self.set_preparation_bom_before_submit()
