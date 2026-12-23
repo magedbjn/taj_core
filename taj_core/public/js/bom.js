@@ -125,7 +125,7 @@ async function fetchBOMData(bomNames) {
     args: {
       doctype: 'BOM',
       filters: { name: ['in', uniq] },
-      fields: ['name', 'item', 'uom'],
+      fields: ['name', 'item', 'uom', 'docstatus', 'is_active'],
       limit_page_length: uniq.length
     }
   });
@@ -167,30 +167,21 @@ function validatePPItems(pp_items) {
   }
 
   const invalid = [];
-  for (let i = 0; i < pp_items.length; i++) {
-    const code = (pp_items[i].item_code || '').toString().trim();
-    if (!code) {
-      invalid.push({
-        index: i + 1,
-        item_name: pp_items[i].item_name || 'Unnamed Item',
-        item_code: pp_items[i].item_code || 'Empty'
-      });
-    }
-    // (اختياري) منع الكمية الصفرية/السالبة:
-    if (flt(pp_items[i].qty) <= 0) {
-      invalid.push({
-        index: i + 1,
-        item_name: pp_items[i].item_name || 'Unnamed Item',
-        item_code: pp_items[i].item_code || 'Empty',
-        qty: pp_items[i].qty
-      });
-    }
-  }
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+  pp_items.forEach((row, index) => {
+    const reasons = [];
+    if (!String(row.item_code || '').trim()) reasons.push(__('Missing Item Code'));
+    if (!String(row.uom || '').trim()) reasons.push(__('Missing UOM'));
+    if (!Number.isFinite(Number(row.qty)) || Number(row.qty) <= 0) reasons.push(__('Quantity must be positive'));
+    if (reasons.length) invalid.push({ row, index, reasons });
+  });
 
   if (invalid.length) {
     let msg = __('Invalid rows found:') + '<ul>';
-    invalid.forEach(x => {
-      msg += `<li>Row ${x.index}: "${x.item_name}" (Item: "${x.item_code}", Qty: "${x.qty ?? ''}")</li>`;
+    invalid.forEach(({row, index, reasons}) => {
+      msg += `<li>Row ${index + 1}: "${escape(row.item_name || 'Unnamed Item')}" (Qty: ${escape(row.qty)}) — ${escape(reasons.join('; '))}</li>`;
     });
     msg += '</ul>';
 
@@ -483,11 +474,11 @@ async function refetchFromProductProposal(
 async function processProductProposalDataOptimized(frm, pp_doc) {
   try {
     const bom_qty = flt(frm.doc.quantity);
-    const pp_qty = flt(pp_doc.quantity || 1);
-    const ratio =
-      (bom_qty > 0 && pp_qty > 0)
-        ? (bom_qty / pp_qty)
-        : 1;
+    const pp_qty = flt(pp_doc.quantity);
+    if (!Number.isFinite(bom_qty) || !Number.isFinite(pp_qty) || bom_qty <= 0 || pp_qty <= 0) {
+      throw new Error(__('BOM and Trial quantities must be positive.'));
+    }
+    const ratio = bom_qty / pp_qty;
 
     const pp_items = pp_doc.pp_items || [];
     const preBoms = pp_items
@@ -516,7 +507,10 @@ async function processProductProposalDataOptimized(frm, pp_doc) {
         .toString()
         .trim();
 
-      if (!code) return null;
+      if (!code || !pp_item.uom || !itemsMap[code]) throw new Error(__('Missing or inaccessible Item/UOM at row {0}', [index + 1]));
+      if (pp_item.pre_bom && (!bomsMap[pp_item.pre_bom] || bomsMap[pp_item.pre_bom].docstatus !== 1 || !bomsMap[pp_item.pre_bom].is_active || !bomsMap[pp_item.pre_bom].item || !bomsMap[pp_item.pre_bom].uom)) {
+        throw new Error(__('Invalid or inaccessible Preparation BOM at row {0}', [index + 1]));
+      }
 
       let resolved_item_code = code;
       const original_uom = pp_item.uom;
