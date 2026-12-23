@@ -105,7 +105,7 @@ async function fetchItemsData(itemCodes) {
     args: {
       doctype: 'Item',
       filters: { name: ['in', uniq] },
-      fields: ['name', 'stock_uom', 'item_name'],
+      fields: ['name', 'stock_uom', 'item_name', 'disabled'],
       limit_page_length: uniq.length
     }
   });
@@ -125,7 +125,7 @@ async function fetchBOMData(bomNames) {
     args: {
       doctype: 'BOM',
       filters: { name: ['in', uniq] },
-      fields: ['name', 'item', 'uom'],
+      fields: ['name', 'item', 'uom', 'docstatus', 'is_active'],
       limit_page_length: uniq.length
     }
   });
@@ -473,11 +473,11 @@ async function refetchFromProductProposal(
 async function processProductProposalDataOptimized(frm, pp_doc) {
   try {
     const bom_qty = flt(frm.doc.quantity);
-    const pp_qty = flt(pp_doc.quantity || 1);
-    const ratio =
-      (bom_qty > 0 && pp_qty > 0)
-        ? (bom_qty / pp_qty)
-        : 1;
+    const pp_qty = flt(pp_doc.quantity);
+    if (!Number.isFinite(bom_qty) || !Number.isFinite(pp_qty) || bom_qty <= 0 || pp_qty <= 0) {
+      throw new Error(__('BOM and Trial quantities must be positive.'));
+    }
+    const ratio = bom_qty / pp_qty;
 
     const pp_items = pp_doc.pp_items || [];
     const preBoms = pp_items
@@ -506,7 +506,15 @@ async function processProductProposalDataOptimized(frm, pp_doc) {
         .toString()
         .trim();
 
-      if (!code) return null;
+      if (!code || !itemsMap[code] || itemsMap[code].disabled) {
+        throw new Error(__('Missing or disabled Item: {0}', [code]));
+      }
+      if (pp_item.pre_bom) {
+        const b = bomsMap[pp_item.pre_bom];
+        if (!b || Number(b.docstatus) !== 1 || !Number(b.is_active) || !b.item || !b.uom) {
+          throw new Error(__('Preparation BOM is missing, inactive or not submitted: {0}', [pp_item.pre_bom]));
+        }
+      }
 
       let resolved_item_code = code;
       const original_uom = pp_item.uom;
@@ -590,7 +598,9 @@ async function processProductProposalDataOptimized(frm, pp_doc) {
       );
     }
 
+    const previousItems = (frm.doc.items || []).slice();
     frm.clear_table('items');
+    try {
 
     const total = preparedRows.length;
 
@@ -646,6 +656,18 @@ async function processProductProposalDataOptimized(frm, pp_doc) {
       );
     }
 
+    } catch (error) {
+      frm.clear_table('items');
+      frm.doc.items = previousItems;
+      for (const row of previousItems) {
+        if (typeof locals !== 'undefined') {
+          locals[row.doctype] = locals[row.doctype] || {};
+          locals[row.doctype][row.name] = row;
+        }
+      }
+      frm.refresh_field('items');
+      throw error;
+    }
     frm.refresh_field('items');
 
     if (!frm._pp_cache) frm._pp_cache = {};
@@ -697,6 +719,13 @@ async function addBOMItemWithConversion(frm, pp_item, item_code, uom, final_qty,
   await frappe.model.set_value(row.doctype, row.name, 'qty', flt(final_qty));
   await frappe.model.set_value(row.doctype, row.name, 'uom', uom);
   await frappe.model.set_value(row.doctype, row.name, 'description', pp_item.item_name || row.description);
+
+  if (pp_item.pre_bom) {
+    await frappe.model.set_value(row.doctype, row.name, 'bom_no', pp_item.pre_bom);
+  }
+  if (pp_item.operation) {
+    await frappe.model.set_value(row.doctype, row.name, 'operation', pp_item.operation);
+  }
 
   // ✅ الحقول المخصصة من PP -> BOM Item
   await frappe.model.set_value(row.doctype, row.name, 'taj_process_type', pp_item.procees_type || null);
