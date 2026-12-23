@@ -48,7 +48,7 @@ frappe.ui.form.on('Product Proposal Trial', {
                 ) {
                     taj_core.item_uom.setup_grid(
                         frm,
-                        'items'
+                        'items', { allow_uncoded_uom: true }
                     );
                 }
             }
@@ -150,7 +150,7 @@ frappe.ui.form.on('Product Proposal Trial Item', {
             await taj_core.item_uom.apply_item_default(
                 frm,
                 cdt,
-                cdn
+                cdn, { allow_uncoded_uom: true }
             );
         } else {
             frappe.require(
@@ -164,7 +164,7 @@ frappe.ui.form.on('Product Proposal Trial Item', {
                         taj_core.item_uom.apply_item_default(
                             frm,
                             cdt,
-                            cdn
+                            cdn, { allow_uncoded_uom: true }
                         );
                     }
                 }
