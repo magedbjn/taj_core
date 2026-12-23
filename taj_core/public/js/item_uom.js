@@ -24,6 +24,10 @@ taj_core.item_uom.setup_grid = function(
     field.get_query = function(doc, cdt, cdn) {
         const row = locals[cdt] && locals[cdt][cdn];
 
+        if (options.allow_uncoded_uom && row && !row[item_field]) {
+            return { filters: {} };
+        }
+
         return {
             query: 'taj_core.services.item_uom.item_uom_query',
             filters: {
@@ -55,6 +59,7 @@ taj_core.item_uom.apply_item_default = async function(
     const item_code = row[item_field] || '';
 
     if (!item_code) {
+        if (options.allow_uncoded_uom) return;
         if (row[uom_field]) {
             await frappe.model.set_value(
                 cdt,
