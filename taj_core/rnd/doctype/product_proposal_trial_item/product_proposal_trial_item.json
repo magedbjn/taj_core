@@ -10,6 +10,7 @@
   "qty",
   "uom",
   "cost_column",
+  "estimated_unit_cost",
   "unit_cost",
   "amount",
   "operation",
@@ -167,6 +168,13 @@
    "label": "Cost Status",
    "options": "\nOK\nMissing Item\nMissing Conversion\nMissing Cost",
    "read_only": 1
+  },
+  {
+   "fieldname": "estimated_unit_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Cost per Trial UOM",
+   "depends_on": "eval:!doc.item_code",
+   "description": "For uncoded samples only; no stock valuation."
   }
  ],
  "grid_page_length": 50,
