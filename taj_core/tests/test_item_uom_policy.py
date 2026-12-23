@@ -402,5 +402,40 @@ class TestItemUOMPolicy(unittest.TestCase):
                 validator(doc)
 
 
+
+class TestGlobalUOMConsistency(unittest.TestCase):
+    def factor(self, direct, reverse):
+        def get_all(doctype, filters, fields):
+            values = direct if filters["from_uom"] == "Gram" else reverse
+            return [{"category": "Mass", "value": v} for v in values]
+
+        with patch.object(item_uom, "_get_uom_category_from_conversion_table", return_value="Mass"):
+            with patch.object(item_uom.frappe, "get_all", side_effect=get_all):
+                return item_uom._get_same_category_global_factor("Gram", "Kg")
+
+    def test_direct_only(self):
+        self.assertAlmostEqual(self.factor([0.001], []), 0.001)
+
+    def test_reverse_only(self):
+        self.assertAlmostEqual(self.factor([], [1000]), 0.001)
+
+    def test_consistent_pair(self):
+        self.assertAlmostEqual(self.factor([0.001], [1000]), 0.001)
+
+    def test_conflicting_pair(self):
+        self.assertIsNone(self.factor([1], [1000]))
+
+    def test_conflicting_duplicate(self):
+        self.assertIsNone(self.factor([0.001, 1], []))
+
+    def test_invalid_factor(self):
+        for value in (0, -1, float("inf"), float("nan")):
+            with self.subTest(value=value):
+                self.assertIsNone(self.factor([value], []))
+
+    def test_missing_factor(self):
+        self.assertIsNone(self.factor([], []))
+
+
 if __name__ == "__main__":
     unittest.main()
