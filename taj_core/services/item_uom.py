@@ -159,8 +159,10 @@ def get_item_uom_factor_to_stock(
             "conversion_factor",
         )
 
-        if flt(factor) > 0:
-            return flt(factor)
+        if factor is not None:
+            value = flt(factor)
+            # An explicit invalid conversion must not fall back to a template or global factor.
+            return value if math.isfinite(value) and value > 0 else None
 
     return _get_same_category_global_factor(uom, stock_uom)
 
@@ -287,8 +289,8 @@ def get_item_uom_options(item_code):
             uom = cstr(row.get("uom") or "").strip()
             factor = flt(row.get("conversion_factor"))
 
-            if uom and factor > 0:
-                allowed[uom] = factor
+            if uom and uom != stock_uom:
+                allowed[uom] = factor if math.isfinite(factor) and factor > 0 else None
 
     # ---------------------------------------------------------
     # Global UOM conversions, restricted to the Stock UOM's
@@ -367,7 +369,7 @@ def get_item_uom_options(item_code):
     for uom in sorted(
         key
         for key in allowed
-        if key != stock_uom
+        if key != stock_uom and allowed[key] is not None
     ):
         result.append({
             "uom": uom,
