@@ -42,7 +42,7 @@ frappe.ui.form.on('Product Proposal', {
                 ) {
                     taj_core.item_uom.setup_grid(
                         frm,
-                        'pp_items'
+                        'pp_items', { allow_uncoded_uom: true }
                     );
                 }
             }
@@ -111,7 +111,7 @@ frappe.ui.form.on('Product Proposal Raw Material', {
             await taj_core.item_uom.apply_item_default(
                 frm,
                 cdt,
-                cdn
+                cdn, { allow_uncoded_uom: true }
             );
         } else {
             frappe.require(
@@ -125,7 +125,7 @@ frappe.ui.form.on('Product Proposal Raw Material', {
                         taj_core.item_uom.apply_item_default(
                             frm,
                             cdt,
-                            cdn
+                            cdn, { allow_uncoded_uom: true }
                         );
                     }
                 }
