@@ -168,29 +168,19 @@ function validatePPItems(pp_items) {
 
   const invalid = [];
   for (let i = 0; i < pp_items.length; i++) {
-    const code = (pp_items[i].item_code || '').toString().trim();
-    if (!code) {
-      invalid.push({
-        index: i + 1,
-        item_name: pp_items[i].item_name || 'Unnamed Item',
-        item_code: pp_items[i].item_code || 'Empty'
-      });
-    }
-    // (اختياري) منع الكمية الصفرية/السالبة:
-    if (flt(pp_items[i].qty) <= 0) {
-      invalid.push({
-        index: i + 1,
-        item_name: pp_items[i].item_name || 'Unnamed Item',
-        item_code: pp_items[i].item_code || 'Empty',
-        qty: pp_items[i].qty
-      });
-    }
+    const row = pp_items[i];
+    const reasons = [];
+    if (!String(row.item_code || '').trim()) reasons.push(__('Missing Item Code'));
+    if (!String(row.uom || '').trim()) reasons.push(__('Missing UOM'));
+    if (!Number.isFinite(Number(row.qty)) || Number(row.qty) <= 0) reasons.push(__('Quantity must be positive'));
+    if (reasons.length) invalid.push({ index: i + 1, name: row.item_name || __('Unnamed Item'), reasons });
   }
 
   if (invalid.length) {
+    const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     let msg = __('Invalid rows found:') + '<ul>';
     invalid.forEach(x => {
-      msg += `<li>Row ${x.index}: "${x.item_name}" (Item: "${x.item_code}", Qty: "${x.qty ?? ''}")</li>`;
+      msg += '<li>' + escape(__('Row {0}: {1}', [x.index, x.name])) + ' — ' + escape(x.reasons.join(', ')) + '</li>';
     });
     msg += '</ul>';
 
