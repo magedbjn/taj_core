@@ -437,5 +437,31 @@ class TestGlobalUOMConsistency(unittest.TestCase):
         self.assertIsNone(self.factor([], []))
 
 
+
+class TestInvalidExplicitUOM(unittest.TestCase):
+    def test_invalid_item_factor_never_falls_back(self):
+        for value in (0, -1, float("inf"), float("nan")):
+            with self.subTest(value=value):
+                with patch.object(item_uom.frappe.db, "get_value", return_value=value):
+                    with patch.object(item_uom, "_get_same_category_global_factor", return_value=135) as fallback:
+                        self.assertIsNone(get_item_uom_factor_to_stock("ITEM", "Piece", "Kg", "TEMPLATE"))
+                        fallback.assert_not_called()
+
+    def test_missing_item_factor_can_use_template(self):
+        with patch.object(item_uom.frappe.db, "get_value", side_effect=[None, 2]):
+            self.assertEqual(get_item_uom_factor_to_stock("ITEM", "Piece", "Kg", "TEMPLATE"), 2)
+
+    def test_invalid_item_override_is_not_listed(self):
+        def get_all(doctype, filters, fields):
+            if doctype == "UOM Conversion Detail":
+                return [{"uom": "Piece", "conversion_factor": 0 if filters["parent"] == "ITEM" else 2}]
+            return [{"category": "Mass", "from_uom": "Piece", "to_uom": "Kg", "value": 135}]
+
+        with patch.object(item_uom.frappe.db, "get_value", return_value={"stock_uom": "Kg", "variant_of": "TEMPLATE"}):
+            with patch.object(item_uom, "_get_uom_category_from_conversion_table", return_value="Mass"):
+                with patch.object(item_uom.frappe, "get_all", side_effect=get_all):
+                    self.assertEqual(item_uom.get_item_uom_options("ITEM")["uoms"], [{"uom": "Kg", "conversion_factor": 1.0}])
+
+
 if __name__ == "__main__":
     unittest.main()
