@@ -1,3 +1,4 @@
+import math
 import frappe
 from frappe import _
 from frappe.utils import cstr, flt
@@ -82,51 +83,29 @@ def _get_same_category_global_factor(from_uom, to_uom):
     ):
         return None
 
-    direct = frappe.db.get_value(
-        "UOM Conversion Factor",
-        {
-            "from_uom": from_uom,
-            "to_uom": to_uom,
-        },
-        ["category", "value"],
-        as_dict=True,
-    )
+    factors = []
+    for source, target, invert in (
+        (from_uom, to_uom, False),
+        (to_uom, from_uom, True),
+    ):
+        rows = frappe.get_all(
+            "UOM Conversion Factor",
+            filters={"from_uom": source, "to_uom": target},
+            fields=["category", "value"],
+        )
+        for row in rows:
+            value = flt(row.get("value"))
+            if cstr(row.get("category") or "").strip() != from_category or not math.isfinite(value) or value <= 0:
+                return None
+            factors.append(1.0 / value if invert else value)
 
-    if direct:
-        row_category = cstr(
-            direct.get("category") or ""
-        ).strip()
-        value = flt(direct.get("value"))
+    if not factors or not all(
+        math.isclose(factors[0], factor, rel_tol=1e-6, abs_tol=1e-12)
+        for factor in factors
+    ):
+        return None
+    return factors[0]
 
-        if (
-            row_category == from_category
-            and value > 0
-        ):
-            return value
-
-    reverse = frappe.db.get_value(
-        "UOM Conversion Factor",
-        {
-            "from_uom": to_uom,
-            "to_uom": from_uom,
-        },
-        ["category", "value"],
-        as_dict=True,
-    )
-
-    if reverse:
-        row_category = cstr(
-            reverse.get("category") or ""
-        ).strip()
-        value = flt(reverse.get("value"))
-
-        if (
-            row_category == from_category
-            and value > 0
-        ):
-            return 1.0 / value
-
-    return None
 
 
 def get_item_uom_factor_to_stock(
@@ -370,10 +349,10 @@ def get_item_uom_options(item_code):
                 and factor_to_stock > 0
             ):
                 # Explicit Item conversion always wins.
-                allowed.setdefault(
-                    candidate,
-                    factor_to_stock,
-                )
+                if candidate not in allowed:
+                    resolved = _get_same_category_global_factor(candidate, stock_uom)
+                    if resolved is not None:
+                        allowed[candidate] = resolved
 
     result = []
 
