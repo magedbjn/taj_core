@@ -948,6 +948,9 @@ class ProductProposalTrial(Document):
                 or cstr(row.uom)
                 != cstr(old_row.uom)
             ):
+                # An estimate is expressed in the original entered UOM.
+                # Require a fresh estimate after changing the item or UOM.
+                row.estimated_unit_cost = 0
                 self.clear_cost_snapshot(
                     row
                 )
