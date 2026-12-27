@@ -1355,9 +1355,18 @@ def _calculate_batch_dish(dish, person_qty, profile_name):
 
 def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=None, dish_demand_factors=None, service_location=None):
     from taj_core.catering.services.menu_validation import require_menu
-    require_menu(menu_name)
     menu = frappe.get_doc("Catering Menu", menu_name)
+    require_menu(menu)
     rows = []
+    for _, calc in menu_calculations(menu, person_qty, service_period, meal_type, service_location,
+                                     dish_demand_factors=dish_demand_factors):
+        rows.extend(calc["rows"])
+    return {"person_qty": person_qty, "rows": rows}
+
+
+def menu_calculations(menu, person_qty, service_period, meal_type, service_location,
+                      *, dish_demand_factors=None, only_dish=None):
+    """Expand one validated service context for planning, adjustments and purchase preview."""
     dish_demand_factors = dish_demand_factors or {}
     for line in menu.get("dish_lines") or []:
         if service_period and line.service_period != service_period: continue
@@ -1374,10 +1383,14 @@ def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=No
         if line.dish: sources.append((line.dish, line))
         elif line.meal_package:
             package = frappe.get_doc("Catering Meal Package", line.meal_package)
+            package.check_permission("read")
             for pitem in package.get("items") or []:
                 if pitem.dish: sources.append((pitem.dish, pitem))
         for dish_name, source in sources:
+            if only_dish and dish_name != only_dish:
+                continue
             dish = frappe.get_doc("Catering Dish", dish_name)
+            dish.check_permission("read")
             if (dish.production_mode == "Heat / Reheat" and "[CAPACITY PENDING]" in (dish.cooking_instructions or "")
                     and (not dish.default_workstation
                          or not dish.handling_uom or flt(dish.handling_content_qty) <= 0)):
@@ -1409,5 +1422,4 @@ def calculate_menu_plan(menu_name, person_qty, service_period=None, meal_type=No
                     serving_override=serving,
                     demand_factor=demand_factor,
                 )
-            rows.extend(calc["rows"])
-    return {"person_qty": person_qty, "rows": rows}
+            yield line, calc

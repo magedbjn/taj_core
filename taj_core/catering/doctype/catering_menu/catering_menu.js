@@ -3,7 +3,7 @@ frappe.ui.form.on("Catering Menu", {
     frm.set_df_property(
       "dish_lines",
       "description",
-      "Select the dishes served for each service period and meal."
+      __("Set Serving Qty on a dish row to change just that period and meal. Blank uses the dish default. Batch Cook uses its recipe.")
     );
 
     if (frm.is_new()) return;
@@ -143,5 +143,20 @@ frappe.ui.form.on('Catering Menu', {
       d.fields_dict.contexts.grid.refresh();
       d.show();
     }, __('Actions'));
+  }
+});
+
+
+frappe.ui.form.on("Catering Menu Dish Line", {
+  async dish(frm, cdt, cdn) {
+    // A replacement dish must not inherit the previous dish's exception.
+    const dish = locals[cdt][cdn].dish;
+    await frappe.model.set_value(cdt, cdn, "serving_qty", 0);
+    if (!dish) return;
+    const {message} = await frappe.db.get_value("Catering Dish", dish, ["serving_qty", "production_mode"]);
+    const row = locals[cdt]?.[cdn];
+    if (row?.dish === dish && !row.serving_qty && message?.production_mode !== "Batch Cook" && message?.serving_qty) {
+      await frappe.model.set_value(cdt, cdn, "serving_qty", message.serving_qty);
+    }
   }
 });

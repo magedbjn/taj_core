@@ -60,6 +60,9 @@ def preview(contexts, purchase_units=None):
         frappe.throw('Select at least one service context')
     totals = defaultdict(D); items = {}; seen = set(); blockers = []; trace = []
     from taj_core.catering.services.menu_validation import require_menu
+    from taj_core.catering.services.calculation_engine import menu_calculations, round_qty
+    from taj_core.catering.services.consolidated_purchase import capture_purchase_rule
+    rules = {}
     for menu_name in dict.fromkeys(c["menu"] for c in contexts):
         require_menu(menu_name)
     for c in contexts:
@@ -69,31 +72,42 @@ def preview(contexts, purchase_units=None):
         persons = positive(c['persons'], 'persons')
         if persons != persons.to_integral_value(): frappe.throw('Persons must be whole')
         menu = frappe.get_doc('Catering Menu', key[0]); menu.check_permission('read')
-        lines = [r for r in menu.dish_lines if r.service_period == key[1] and r.meal_type == key[2] and (not r.get('service_location') or r.service_location == key[3])]
-        if not lines: blockers.append([key, 'No matching lines'])
-        if not key[3] and any(r.service_period == key[1] and r.meal_type == key[2] and r.get('service_location') for r in menu.dish_lines):
-            blockers.append([key, 'Explicit location required'])
-        for line in lines:
-            if not line.dish:
-                blockers.append([line.name, 'Unlinked dish']); continue
-            dish = frappe.get_doc('Catering Dish', line.dish); dish.check_permission('read')
-            if dish.production_mode == 'Batch Cook':
-                rows = [(r.material_item,r.uom,r.qty,r.for_qty,r.for_uom,r.calculation_basis,r.include_in_purchase) for r in dish.materials]
-            else:
-                rows = [(dish.item_code,line.serving_uom or dish.serving_uom,line.serving_qty or dish.serving_qty,line.serving_for_qty or dish.serving_for_qty,line.serving_for_uom or dish.serving_for_uom,'Per Person',dish.purchase_required)]
-            for code,uom,qty,base,bu,basis,buy in rows:
-                if not buy: continue
-                try:
-                    if basis != 'Per Person' or bu != 'Person': raise ValueError('Unsupported rate basis')
+        if not key[1] or not key[2]:
+            blockers.append([key, "Period and meal are required"])
+            continue
+        matched = False
+        try:
+            for line, calc in menu_calculations(menu, persons, key[1], key[2], key[3]):
+                matched = True
+                for row in calc["rows"]:
+                    if not row.get("purchase_required"):
+                        continue
+                    code = row["item_code"]
+                    if not row.get("purchase_uom") or row.get("purchase_qty") is None:
+                        raise ValueError(f"Incomplete purchase calculation for {code}")
                     if code not in items:
-                        item = frappe.get_doc('Item',code); item.check_permission('read'); items[code] = (item,factors(item))
-                    item,f = items[code]
-                    if item.disabled or not item.is_purchase_item: raise ValueError('Not eligible for purchase')
-                    amount = required_stock_quantity(persons, qty, base, dish.expected_increase_percent, f[uom])
+                        item = frappe.get_doc("Item", code)
+                        item.check_permission("read")
+                        items[code] = item, factors(item)
+                    item, conversions = items[code]
+                    if item.disabled or not item.is_purchase_item:
+                        raise ValueError(f"Not eligible for purchase: {code}")
+                    rule = capture_purchase_rule(row)
+                    rounding = ("Round Up" if frappe.db.get_value("UOM", rule["purchase_uom"], "must_be_whole_number")
+                                else rule["rounding"])
+                    if rules.setdefault(code, rounding) != rounding:
+                        raise ValueError(f"Conflicting Purchase Rounding rules for {code}")
+                    production = row.get("production_qty") or 0
+                    use_production = production > 0 and row.get("production_uom")
+                    unit = row["production_uom"] if use_production else row["demand_uom"]
+                    qty = production if use_production else row["effective_demand_qty"]
+                    amount = positive(qty, "requirement") * conversions[unit]
                     totals[code] += amount
-                    trace.append(dict(context=key,line=line.name,item=code,stock_qty=str(amount)))
-                except (ValueError, KeyError, ArithmeticError) as e:
-                    blockers.append([line.name,code,str(e)])
+                    trace.append(dict(context=key, line=line.name, item=code, stock_qty=str(amount)))
+            if not matched:
+                blockers.append([key, "No matching lines"])
+        except (ValueError, KeyError, ArithmeticError) as exc:
+            blockers.append([key, str(exc)])
     result = []
     for code,amount in sorted(totals.items()):
         item,f = items[code]; unit = item.purchase_uom or item.stock_uom
@@ -101,8 +115,10 @@ def preview(contexts, purchase_units=None):
             blockers.append([code, 'Purchase UOM must match Item', unit]); continue
         if unit not in f:
             blockers.append([code,'Missing purchase conversion',unit]); continue
-        whole = bool(frappe.db.get_value('UOM',unit,'must_be_whole_number'))
-        qty = pack(amount,f[unit],whole)
+        raw = amount / f[unit]
+        qty = raw if rules[code] == "Exact" else D(str(round_qty(raw, rules[code])))
+        if qty * f[unit] < amount and amount - qty * f[unit] > D("1e-9"):
+            blockers.append([code, "Purchase rounding does not cover the requirement"])
         result.append(dict(item_code=code,stock_uom=item.stock_uom,required_stock_qty=str(amount),purchase_uom=unit,conversion_factor=str(f[unit]),purchase_qty=str(qty),surplus_stock_qty=str(qty*f[unit]-amount)))
     return dict(status='BLOCKED' if blockers else 'PREVIEW_ONLY', blockers=blockers, rows=result, trace=trace, production_approved=False, material_request_created=False)
 

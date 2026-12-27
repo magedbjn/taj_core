@@ -18,7 +18,7 @@ class TestPurchaseIssueLink(TestCase):
         self.item = Record(name="Water", disabled=0, stock_uom="Piece", purchase_uom="Carton",
                            check_permission=Mock(), uoms=[Record(uom="Carton", conversion_factor=40),
                                                          Record(uom="Tray", conversion_factor=10)])
-        self.d = Dish(production_mode="No Kitchen", item_code="Water", serving_qty=1, serving_uom="Piece",
+        self.d = Dish(check_permission=Mock(), production_mode="No Kitchen", item_code="Water", serving_qty=1, serving_uom="Piece",
                       issue_uom="Tray", issue_rounding="Exact", purchase_rounding="Round Up",
                       purchase_required=1, issue_required=1, use_purchase_uom_for_issue=1)
         self.docs = self.start_patch("frappe.get_doc", return_value=self.item)
@@ -118,3 +118,86 @@ class TestPurchaseIssueLink(TestCase):
                 for key in ("production_qty", "runs", "output_qty", "purchase_qty"):
                     self.assertEqual(row[key], old[key])
                 self.assertEqual(mat["issue_uom"], "Tray")
+
+    def menu_fixture(self):
+        class Menu(dict):
+            check_permission = Mock()
+
+        self.start_patch("taj_core.catering.services.menu_validation.require_menu")
+        self.item.is_purchase_item = 1
+        self.item.uoms[0].conversion_factor = 24
+        dates = Dish(**vars(self.d))
+        dates.item_code = "Dates"
+        self.d.name = "Water"
+        dates.name = "Dates"
+        lines = [Record(name=str(i), dish=dish, service_period=day, meal_type=meal, serving_qty=qty,
+                        service_location=None, serving_for_qty=1)
+                 for i, (day, meal, dish, qty) in enumerate([
+                     ("Day 8", "Breakfast", "Water", 0), ("Day 9", "Breakfast", "Water", 4),
+                     ("Day 9", "Breakfast", "Dates", 1), ("Day 9", "Dinner", "Water", 0)])]
+        menu = Menu(dish_lines=lines)
+        self.docs.side_effect = lambda dt, name: {
+            "Item": self.item, "Catering Dish": dates if name == "Dates" else self.d,
+            "Catering Menu": menu,
+        }[dt]
+        return lines
+
+    def test_day_and_meal_portion(self):
+        self.menu_fixture()
+        for day, meal, expected in [("Day 8", "Breakfast", 600), ("Day 9", "Breakfast", 2400),
+                                    ("Day 9", "Dinner", 600)]:
+            rows = engine.calculate_menu_plan("M", 600, day, meal)["rows"]
+            self.assertEqual(rows[0]["base_demand_qty"], expected)
+            self.assertEqual(rows[0]["issue_qty"], expected / 24)
+            self.assertEqual(rows[0]["purchase_qty"], expected / 24)
+            if expected == 2400:
+                self.assertEqual(rows[1]["base_demand_qty"], 600)
+        self.assertEqual(self.d.serving_qty, 1)
+
+    def test_location_portion(self):
+        lines = self.menu_fixture()
+        lines[1].service_location = "A"
+        for location, expected in (("A", ["Water", "Dates"]), ("B", ["Dates"])):
+            rows = engine.calculate_menu_plan("M", 300, "Day 9", "Breakfast", service_location=location)["rows"]
+            self.assertEqual([row["item_code"] for row in rows], expected)
+
+    def test_adjustment_on_custom_portion(self):
+        from taj_core.catering.doctype.catering_production_plan.catering_production_plan import CateringProductionPlan
+        self.menu_fixture()
+        plan = Record(catering_menu="M", service_period="Day 9", meal_type="Breakfast",
+                      _primary_demand_row=CateringProductionPlan._primary_demand_row)
+        qty, uom = CateringProductionPlan._dish_scope_base_demand(plan, "Water", {"A": 300, "B": 300})
+        self.assertEqual((qty, uom), (2400, "Piece"))
+        for kind, change, expected in (("Add Qty", 24, 2424), ("Override", 1200, 1200), ("Percentage", 10, 2640)):
+            factor = CateringProductionPlan._adjustment_factor(qty, kind, change)
+            rows = engine.calculate_menu_plan("M", 600, "Day 9", "Breakfast", {"Water": factor})["rows"]
+            self.assertAlmostEqual(rows[0]["base_demand_qty"], expected)
+            self.assertEqual(rows[1]["base_demand_qty"], 600)
+
+    def test_menu_purchase_preview(self):
+        from decimal import Decimal
+        from taj_core.catering.services.purchase_requirements import preview
+        self.menu_fixture()
+        contexts = [dict(menu="M", period="Day 9", meal="Breakfast", persons=301, location=loc)
+                    for loc in ("A", "B")]
+        result = preview(contexts)
+        self.assertEqual(result["blockers"], [])
+        water = next(r for r in result["rows"] if r["item_code"] == "Water")
+        self.assertEqual(Decimal(water["required_stock_qty"]), 2408)
+        self.assertEqual(Decimal(water["purchase_qty"]), 101)
+
+    def test_shared_meal_package(self):
+        from decimal import Decimal
+        from taj_core.catering.services.purchase_requirements import preview
+        lines = self.menu_fixture()
+        lines[1].dish = None
+        lines[1].meal_package = "Water pack"
+        package = Mock()
+        package.get.return_value = [Record(dish="Water", serving_qty=3, serving_for_qty=1)]
+        get_doc = self.docs.side_effect
+        self.docs.side_effect = lambda dt, name: package if dt == "Catering Meal Package" else get_doc(dt, name)
+        result = preview([dict(menu="M", period="Day 9", meal="Breakfast", persons=100)])
+        self.assertEqual(result["blockers"], [])
+        water = next(r for r in result["rows"] if r["item_code"] == "Water")
+        self.assertEqual(Decimal(water["required_stock_qty"]), 300)
+        self.assertEqual(Decimal(water["purchase_qty"]), 13)

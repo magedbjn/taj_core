@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from taj_core.catering.services.calculation_engine import (
-    calculate_dish_doc,
+    menu_calculations,
     calculate_menu_plan,
 )
 
@@ -800,58 +800,23 @@ class CateringProductionPlan(Document):
 
         return main_driver or rows[0]
 
-    @classmethod
-    def _dish_scope_base_demand(
-        cls,
-        dish,
-        scope_persons,
-    ):
-        """
-        Calculate the unadjusted Base Demand for the whole adjustment
-        scope and return (quantity, UOM).
-
-        Expected Increase is deliberately NOT used as the adjustment
-        basis.  The quantity layers remain:
-
-            Base Demand
-            -> Dish Adjustment
-            -> Expected Increase
-            -> Production / Purchase / Issue / Runs / Output
-        """
-        scope_persons = max(
-            flt(scope_persons),
-            0.0,
-        )
-
-        if scope_persons <= 0:
-            return 0.0, None
-
-        dish_doc = frappe.get_doc(
-            "Catering Dish",
-            dish,
-        )
-
-        calculation = calculate_dish_doc(
-            dish_doc,
-            person_qty=scope_persons,
-            demand_factor=1.0,
-        )
-
-        row = cls._primary_demand_row(
-            calculation
-        )
-
-        return (
-            max(
-                flt(
-                    row.get(
-                        "base_demand_qty"
-                    )
-                ),
-                0.0,
-            ),
-            row.get("demand_uom"),
-        )
+    def _dish_scope_base_demand(self, dish, location_totals):
+        """Use the selected menu portions before increase and before production rounding."""
+        menu = frappe.get_doc("Catering Menu", self.catering_menu)
+        menu.check_permission("read")
+        total, unit = 0.0, None
+        for location, persons in location_totals.items():
+            if persons <= 0:
+                continue
+            for _, calculation in menu_calculations(
+                menu, persons, self.service_period, self.meal_type, location, only_dish=dish
+            ):
+                row = self._primary_demand_row(calculation)
+                if unit and unit != row.get("demand_uom"):
+                    frappe.throw(f"Cannot adjust {dish} across different demand UOMs.")
+                unit = row.get("demand_uom")
+                total += flt(row.get("base_demand_qty"))
+        return total, unit
 
     @staticmethod
     def _adjustment_factor(
@@ -1052,7 +1017,7 @@ class CateringProductionPlan(Document):
                 ) = (
                     self._dish_scope_base_demand(
                         dish,
-                        scope_persons,
+                        {location: scope_persons} if location else location_totals,
                     )
                 )
 

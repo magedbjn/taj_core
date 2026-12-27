@@ -17,11 +17,17 @@ def definitions():
 
 def inspect_schema(docs):
     errors, children, links = [], set(), 0
+    fields = {name: {f["fieldname"]: f for f in doc["fields"]} for name, doc in docs.items()}
     for name, doc in docs.items():
         names = [f["fieldname"] for f in doc["fields"]]
         if len(names) != len(set(names)) or sorted(names) != sorted(doc.get("field_order", names)):
             errors.append(f"{name}: duplicate field or invalid field order")
         for field in doc["fields"]:
+            if field.get("fetch_from"):
+                link, _, column = field["fetch_from"].partition(".")
+                target_doc = fields[name].get(link, {}).get("options")
+                if not target_doc or (target_doc in fields and column not in fields[target_doc]):
+                    errors.append(f"{name}.{field['fieldname']}: invalid fetch source {field['fetch_from']}")
             kind, target = field["fieldtype"], field.get("options") or ""
             if name == "Catering Workstation" and field["fieldname"] == "workstation":
                 if kind != "Data" or target or field.get("link_filters"):
