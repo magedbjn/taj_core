@@ -29,10 +29,16 @@ class CateringDish(Document):
                     frappe.throw(f"Recipe Material Row {row.idx}: {row.meta.get_label(field)} must be finite.")
         if self.production_mode == "Batch Cook" and self.default_production_profile:
             profile = frappe.get_doc("Catering Production Profile", self.default_production_profile)
+            profile.check_permission("read")
             if not profile.is_active:
                 frappe.throw("Default Production Profile must be active.")
             if profile.dish and profile.dish != self.name:
                 frappe.throw("Default Production Profile belongs to another dish.")
+            from taj_core.catering.services.calculation_engine import validate_profile_capacity
+            try:
+                validate_profile_capacity(profile)
+            except (ValueError, ArithmeticError) as exc:
+                frappe.throw(str(exc))
         if self.production_mode == "Batch Cook" and "[HISTORICAL RECIPE PENDING]" in (self.cooking_instructions or ""):
             self._normalize_process()
             self._set_defaults_and_compatibility()

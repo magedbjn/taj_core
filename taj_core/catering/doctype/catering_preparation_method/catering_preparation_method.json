@@ -47,8 +47,9 @@
   {
    "fieldname": "default_workstation",
    "fieldtype": "Link",
-   "label": "Default Workstation",
-   "options": "Workstation"
+   "label": "Default Catering Workstation",
+   "options": "Catering Workstation",
+   "link_filters": "[[\"Catering Workstation\",\"disabled\",\"=\",0]]"
   },
   {
    "fieldname": "output_name_pattern",

@@ -336,10 +336,11 @@
   {
    "fieldname": "default_workstation",
    "fieldtype": "Link",
-   "label": "Workstation",
-   "options": "Workstation",
+   "label": "Catering Workstation",
+   "options": "Catering Workstation",
    "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\"",
-   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\""
+   "mandatory_depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || doc.production_mode == \"Batch Cook\"",
+   "link_filters": "[[\"Catering Workstation\",\"disabled\",\"=\",0]]"
   },
   {
    "fieldname": "recipe_method",

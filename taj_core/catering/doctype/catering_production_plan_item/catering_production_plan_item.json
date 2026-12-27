@@ -239,8 +239,9 @@
   {
    "fieldname": "workstation",
    "fieldtype": "Link",
-   "label": "Workstation",
-   "options": "Workstation"
+   "label": "Catering Workstation",
+   "options": "Catering Workstation",
+   "link_filters": "[[\"Catering Workstation\",\"disabled\",\"=\",0]]"
   },
   {
    "fieldname": "output_qty",

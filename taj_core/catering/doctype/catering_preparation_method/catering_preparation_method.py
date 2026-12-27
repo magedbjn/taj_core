@@ -6,6 +6,8 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import cint, flt
 
+from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
+
 
 class CateringPreparationMethod(Document):
     def validate(self):
@@ -16,6 +18,11 @@ class CateringPreparationMethod(Document):
         if self.is_active and self.default_dish_type:
             if not cint(frappe.db.get_value("Catering Dish Type", self.default_dish_type, "is_active")):
                 frappe.throw("Default Dish Type must be active.")
+        if self.is_active:
+            stations = {row.workstation for row in self.materials or []}
+            stations.add(self.default_workstation)
+            for station in filter(None, stations):
+                get_capacity(station)
         for row in self.materials or []:
             qty = flt(row.qty_per_person)
             if not math.isfinite(qty) or qty < 0:

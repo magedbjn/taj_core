@@ -110,10 +110,11 @@
   {
    "fieldname": "workstation",
    "fieldtype": "Link",
-   "label": "Workstation",
-   "options": "Workstation",
+   "label": "Catering Workstation",
+   "options": "Catering Workstation",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "link_filters": "[[\"Catering Workstation\",\"disabled\",\"=\",0]]"
   },
   {
    "fieldname": "driver_demand_section",
