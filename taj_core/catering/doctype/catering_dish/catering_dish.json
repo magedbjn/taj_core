@@ -31,6 +31,7 @@
   "purchase_rounding",
   "purchase_col",
   "issue_required",
+  "use_purchase_uom_for_issue",
   "issue_uom",
   "issue_conversion_qty",
   "issue_rounding",
@@ -292,7 +293,7 @@
    "fieldtype": "Link",
    "label": "Issue UOM",
    "options": "UOM",
-   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\""
+   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\" && (!doc.purchase_required || !doc.use_purchase_uom_for_issue)"
   },
   {
    "fieldname": "issue_conversion_qty",
@@ -319,7 +320,7 @@
    "label": "Issue Rounding",
    "options": "Exact\nNearest Whole\nRound Up\nHalf Round\nRound Down",
    "default": "Exact",
-   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\""
+   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\" && (!doc.purchase_required || !doc.use_purchase_uom_for_issue)"
   },
   {
    "fieldname": "kitchen_tab",
@@ -764,6 +765,14 @@
    "label": "Warehouse Issue Required",
    "default": "1",
    "description": "Enable when this dish/item is issued from warehouse/stock."
+  },
+  {
+   "fieldname": "use_purchase_uom_for_issue",
+   "fieldtype": "Check",
+   "label": "Use Purchase UOM for Issue",
+   "default": "0",
+   "depends_on": "eval:doc.issue_required && doc.production_mode != \"Batch Cook\" && doc.purchase_required",
+   "description": "Use the Item purchase unit, conversion and purchase rounding. Uncheck to restore independent issue settings."
   },
   {
    "fieldname": "use_additional_materials",

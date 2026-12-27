@@ -3,6 +3,8 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from taj_core.catering.services.calculation_engine import uses_purchase_for_issue
+
 
 PROCESS_ALIASES = {
     "": "No Kitchen",
@@ -88,6 +90,7 @@ class CateringDish(Document):
         row.purchase_rounding = self.purchase_rounding or "Exact"
 
         row.include_in_warehouse_issue = int(flt(self.issue_required) if self.issue_required is not None else 1)
+        row.use_purchase_uom_for_issue = self.get("use_purchase_uom_for_issue") or 0
         row.issue_uom = self.issue_uom
         row.issue_conversion_qty = flt(self.issue_conversion_qty)
         row.issue_conversion_uom = self.issue_conversion_uom
@@ -135,7 +138,7 @@ class CateringDish(Document):
             if self.purchase_required:
                 self.purchase_uom = self.purchase_uom or self.serving_uom
                 self.purchase_pack_content_uom = self.serving_uom
-            if self.issue_required:
+            if self.issue_required and not uses_purchase_for_issue(self):
                 self.issue_uom = self.issue_uom or self.serving_uom
                 self.issue_conversion_uom = self.serving_uom
 
@@ -211,7 +214,7 @@ class CateringDish(Document):
                 ):
                     row.purchase_pack_qty = flt(row.full_batch_content_qty)
 
-            if int(flt(row.include_in_warehouse_issue) if row.include_in_warehouse_issue is not None else 1):
+            if (row.include_in_warehouse_issue is None or flt(row.include_in_warehouse_issue)) and not uses_purchase_for_issue(row, material=True):
                 row.issue_uom = row.issue_uom or row.uom
                 row.issue_conversion_uom = row.uom
                 if (
@@ -300,7 +303,7 @@ class CateringDish(Document):
                 row.purchase_uom = item.purchase_uom or item.stock_uom
                 row.purchase_pack_qty = float(item_uom_ratio(item, row.uom, row.purchase_uom))
                 row.purchase_pack_content_uom = row.uom
-            if int(flt(row.include_in_warehouse_issue) if row.include_in_warehouse_issue is not None else 1):
+            if (row.include_in_warehouse_issue is None or flt(row.include_in_warehouse_issue)) and not uses_purchase_for_issue(row, material=True):
                 row.issue_uom = row.issue_uom or row.uom
                 row.issue_conversion_qty = float(item_uom_ratio(item, row.uom, row.issue_uom))
                 row.issue_conversion_uom = row.uom
@@ -323,7 +326,7 @@ class CateringDish(Document):
                 self.purchase_uom = item.purchase_uom or item.stock_uom
                 self.purchase_pack_qty = float(item_uom_ratio(item, self.serving_uom, self.purchase_uom))
                 self.purchase_pack_content_uom = self.serving_uom
-            if self.issue_required:
+            if self.issue_required and not uses_purchase_for_issue(self):
                 self.issue_uom = self.issue_uom or item.stock_uom
                 self.issue_conversion_qty = float(item_uom_ratio(item, self.serving_uom, self.issue_uom))
                 self.issue_conversion_uom = self.serving_uom

@@ -175,6 +175,8 @@ def _material_operational_packaging(row, qty, base_uom):
             _val(row, "purchase_pack_qty"), _val(row, "purchase_pack_content_uom"),
             _val(row, "purchase_rounding") or "Nearest Whole",
         )
+    if uses_purchase_for_issue(row, material=True):
+        return purchase, purchase.copy()
     if int(flt(_val(row, "include_in_warehouse_issue") if _val(row, "include_in_warehouse_issue") is not None else 1)):
         issue = _operational_pack_result(
             qty, base_uom, _val(row, "issue_uom") or base_uom,
@@ -211,6 +213,8 @@ def _dish_packaging(dish, qty, base_uom):
             qty, base_uom, _val(dish, "purchase_uom"), _val(dish, "purchase_pack_qty"),
             _val(dish, "purchase_pack_content_uom"), _val(dish, "purchase_rounding") or "Exact",
         )
+    if uses_purchase_for_issue(dish):
+        return purchase, purchase.copy()
     if int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)):
         issue = _issue_pack_result(
             qty, base_uom, _val(dish, "issue_uom"), _val(dish, "issue_conversion_qty"),
@@ -229,6 +233,8 @@ def _material_packaging(row, qty, base_uom, prefix=""):
             issue = _none_package()
         return purchase, issue
     purchase = package_result(qty, base_uom, _val(row, "purchase_uom"), _val(row, "purchase_pack_qty"), _val(row, "purchase_pack_content_uom"), _val(row, "purchase_rounding") or "Exact")
+    if uses_purchase_for_issue(row, material=True):
+        return purchase, purchase.copy()
     issue = _issue_pack_result(qty, base_uom, _val(row, "issue_uom"), _val(row, "issue_conversion_qty"), _val(row, "issue_conversion_uom"), _val(row, "issue_rounding") or "Exact")
     if not int(flt(_val(row, "include_in_purchase") if _val(row, "include_in_purchase") is not None else 1)):
         purchase = _none_package()
@@ -379,6 +385,24 @@ def _workstation_cycle(dish, quantity, uom):
     return None
 
 
+def uses_purchase_for_issue(row, *, material=False):
+    """An inactive side suspends the link without losing the user's preference."""
+    flags = ("include_in_purchase", "include_in_warehouse_issue") if material else ("purchase_required", "issue_required")
+    return bool(flt(_val(row, "use_purchase_uom_for_issue"))) and all(
+        _val(row, key) is None or int(flt(_val(row, key))) for key in flags
+    )
+
+
+def _link_issue(row):
+    # Only applied to detached calculations. Persisted issue fields remain independent.
+    for dest, source in (("issue_uom", "purchase_uom"), ("issue_conversion_qty", "purchase_pack_qty"),
+                         ("issue_conversion_uom", "purchase_pack_content_uom"), ("issue_rounding", "purchase_rounding")):
+        if isinstance(row, dict):
+            row[dest] = _val(row, source)
+        else:
+            setattr(row, dest, _val(row, source))
+
+
 def _refresh_recipe_material_uoms(dish):
     """Resolve current Item conversions on a detached calculation document."""
     from taj_core.catering.services.purchase_requirements import item_uom_ratio
@@ -404,7 +428,9 @@ def _refresh_recipe_material_uoms(dish):
             assign(row, "purchase_uom", unit)
             assign(row, "purchase_pack_qty", float(item_uom_ratio(item, base, unit)))
             assign(row, "purchase_pack_content_uom", base)
-        if enabled(row, "include_in_warehouse_issue"):
+        if uses_purchase_for_issue(row, material=True):
+            _link_issue(row)
+        elif enabled(row, "include_in_warehouse_issue"):
             unit = _val(row, "issue_uom") or base
             assign(row, "issue_uom", unit)
             assign(row, "issue_conversion_qty", float(item_uom_ratio(item, base, unit)))
@@ -467,6 +493,8 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
     su = (serving.get("serving_uom") if isinstance(serving, dict) else None) or _val(dish, "serving_uom")
     sfq = flt(serving.get("serving_for_qty") if isinstance(serving, dict) else None) or flt(_val(dish, "serving_for_qty")) or 1
     sfu = (serving.get("serving_for_uom") if isinstance(serving, dict) else None) or _val(dish, "serving_for_uom") or "Person"
+    kitchen_issue_uom = _val(dish, "issue_uom")
+    kitchen_rounding = _val(dish, "issue_rounding")
     # Work on a detached mapping so preview never changes the saved recipe.
     from taj_core.catering.services.purchase_requirements import item_uom_ratio
     dish = dict(dish) if isinstance(dish, dict) else dish.as_dict()
@@ -480,8 +508,10 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
             target = item.purchase_uom or item.stock_uom
             dish.update(purchase_uom=target, purchase_pack_qty=float(item_uom_ratio(item, su, target)),
                         purchase_pack_content_uom=su)
-        if int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)):
-            target = _val(dish, "issue_uom") or item.stock_uom
+        if uses_purchase_for_issue(dish):
+            _link_issue(dish)
+        elif int(flt(_val(dish, "issue_required") if _val(dish, "issue_required") is not None else 1)):
+            target = kitchen_issue_uom = _val(dish, "issue_uom") or item.stock_uom
             dish.update(issue_uom=target, issue_conversion_qty=float(item_uom_ratio(item, su, target)),
                         issue_conversion_uom=su)
 
@@ -522,7 +552,7 @@ def calculate_dish_doc(dish, person_qty=1.0, serving_override=None, profile_name
         input_qty = effective
         if su and frappe.db.get_value("UOM", su, "must_be_whole_number"):
             input_qty = round_qty(effective, "Round Up")
-        elif (_val(dish, "issue_uom") or su) == su and _val(dish, "issue_rounding") == "Round Up":
+        elif (kitchen_issue_uom or su) == su and kitchen_rounding == "Round Up":
             input_qty = round_qty(effective, "Round Up")
         handling = package_result(
             input_qty, su, _val(dish, "handling_uom"), _val(dish, "handling_content_qty"),
@@ -637,6 +667,8 @@ def _batch_unit_packaging(row, batch_qty_total, batch_uom):
         factor = float(item_uom_ratio(item, batch_uom, target))
         purchase = package_result(batch_qty_total, batch_uom, target, factor, batch_uom,
                                   _val(row, "purchase_rounding") or "Exact")
+    if uses_purchase_for_issue(row, material=True):
+        return purchase, purchase.copy()
     if int(flt(_val(row, "include_in_warehouse_issue", 1))):
         target = _val(row, "issue_uom") or item.stock_uom
         factor = float(item_uom_ratio(item, batch_uom, target))

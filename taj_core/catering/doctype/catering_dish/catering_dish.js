@@ -125,7 +125,7 @@ function sync_simple_uoms(frm) {
     if (frm.doc.purchase_required) {
         frm.set_value("purchase_pack_content_uom", uom);
     }
-    if (frm.doc.issue_required) {
+    if (frm.doc.issue_required && !(frm.doc.purchase_required && frm.doc.use_purchase_uom_for_issue)) {
         if (!frm.doc.issue_uom) frm.set_value("issue_uom", uom);
         frm.set_value("issue_conversion_uom", uom);
     }
@@ -176,7 +176,7 @@ function sync_material_row(frm, cdt, cdn) {
     if (row.uom && row.include_in_purchase) {
         frappe.model.set_value(cdt, cdn, "purchase_pack_content_uom", row.uom);
     }
-    if (row.uom && row.include_in_warehouse_issue) {
+    if (row.uom && row.include_in_warehouse_issue && !(row.include_in_purchase && row.use_purchase_uom_for_issue)) {
         if (!row.issue_uom) frappe.model.set_value(cdt, cdn, "issue_uom", row.uom);
         frappe.model.set_value(cdt, cdn, "issue_conversion_uom", row.uom);
     }
@@ -193,6 +193,14 @@ frappe.ui.form.on("Catering Dish", {
             query: "erpnext.controllers.queries.get_item_uom_query",
             filters: { item_code: locals[cdt][cdn].material_item || "" }
         }));
+    },
+    onload(frm) {
+        // Only a blank Desk form gets the convenience default, never an import or copy.
+        const doc = frm.doc;
+        if (frm.is_new() && !doc.item_code && !doc.issue_uom && doc.production_mode === "No Kitchen"
+            && doc.purchase_required && doc.issue_required) {
+            doc.use_purchase_uom_for_issue = 1;
+        }
     },
     async item_code(frm) {
         const code = frm.doc.item_code;
