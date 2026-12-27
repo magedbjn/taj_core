@@ -15,14 +15,12 @@
  "fields": [
   {
    "fieldname": "workstation",
-   "fieldtype": "Link",
-   "options": "Workstation",
-   "label": "ERPNext Workstation",
+   "fieldtype": "Data",
+   "label": "Catering Workstation Name",
    "reqd": 1,
    "unique": 1,
    "in_list_view": 1,
-   "set_only_once": 1,
-   "link_filters": "[[\"Workstation\",\"disabled\",\"=\",0]]"
+   "set_only_once": 1
   },
   {
    "fieldname": "capacity_qty",

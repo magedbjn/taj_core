@@ -21,8 +21,6 @@ def execute():
             continue
         if existing or frappe.db.exists("Catering Workstation", {"workstation": name}):
             frappe.throw(f"Resolve conflicting Catering Workstation mapping for {name} before migration.")
-        if not frappe.db.exists("Workstation", name):
-            frappe.throw(f"Restore missing ERPNext Workstation {name} before migration.")
         station = frappe.new_doc("Catering Workstation")
         station.workstation = name
         station.disabled = 1

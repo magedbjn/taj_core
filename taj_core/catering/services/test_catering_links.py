@@ -53,13 +53,23 @@ class TestCateringLinks(TestCase):
         with self.assertRaisesRegex(ValueError, "Catering Workstation is disabled"):
             get_capacity("Kettle")
 
-    def test_standard_and_missing(self):
-        self.db.get_value.return_value = 1
-        with self.assertRaisesRegex(ValueError, "ERPNext Workstation is disabled"):
-            get_capacity("Kettle")
-        self.db.get_value.return_value = None
-        with self.assertRaisesRegex(ValueError, "Missing ERPNext"):
-            get_capacity("Kettle")
+    def test_independent_station(self):
+        self.station.workstation = "Catering only"
+        CateringWorkstation.validate(self.station)
+        self.assertEqual(get_capacity("Catering only"), (100, "Kg"))
+        self.db.exists.assert_called_once_with("Catering Workstation", "Catering only")
+        for call in self.db.get_value.call_args_list:
+            self.assertEqual(call.args[0], "UOM")
+
+    def test_no_standard_link(self):
+        docs = definitions()
+        field = next(f for f in docs["Catering Workstation"]["fields"] if f["fieldname"] == "workstation")
+        self.assertEqual(field["fieldtype"], "Data")
+        self.assertNotIn("options", field)
+        field.update(fieldtype="Link", options="Workstation")
+        self.assertTrue(inspect_schema(docs)["errors"])
+
+    def test_missing_station(self):
         self.db.exists.return_value = False
         with self.assertRaisesRegex(ValueError, "Configure"):
             get_capacity("Kettle")
@@ -68,11 +78,12 @@ class TestCateringLinks(TestCase):
         existing = {"Steamer"}
         self.mock("frappe.get_all", return_value=["Kettle", "Steamer", None, ""])
         self.db.get_value.side_effect = lambda dt, name, key: name if name in existing else None
-        self.db.exists.side_effect = lambda dt, key: dt == "Workstation"
+        self.db.exists.return_value = False
         station = Record(name="Kettle", insert=Mock(side_effect=lambda: existing.add("Kettle")))
         new = self.mock("frappe.new_doc", return_value=station)
         execute()
         execute()
+        self.db.exists.assert_called_once_with("Catering Workstation", {"workstation": "Kettle"})
         new.assert_called_once_with("Catering Workstation")
         self.assertEqual((station.workstation, station.disabled), ("Kettle", 1))
         self.assertFalse(hasattr(station, "capacity_qty"))

@@ -5,14 +5,6 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 
-def _check_standard(name):
-    disabled = frappe.db.get_value("Workstation", name, "disabled") if name else None
-    if disabled is None:
-        frappe.throw(f"Missing ERPNext Workstation: {name}.")
-    if disabled:
-        frappe.throw(f"ERPNext Workstation is disabled: {name}.")
-
-
 def _capacity(doc):
     qty = flt(doc.capacity_qty)
     if not math.isfinite(qty) or qty <= 0:
@@ -31,12 +23,10 @@ class CateringWorkstation(Document):
     def validate(self):
         previous = self.get_doc_before_save()
         if previous and previous.workstation != self.workstation:
-            frappe.throw("The ERPNext Workstation cannot be replaced on a saved station.")
+            frappe.throw("The Catering Workstation name cannot be changed after saving.")
         # Legacy references may have no known capacity. Never guess a production load.
         if self.disabled and not self.capacity_qty and not self.capacity_uom:
             return
-        if not self.disabled:
-            _check_standard(self.workstation)
         _capacity(self)
 
 
@@ -49,7 +39,6 @@ def get_capacity(workstation, expected_uom=None):
     doc.check_permission("read")
     if doc.disabled:
         frappe.throw(f"Catering Workstation is disabled: {workstation}.")
-    _check_standard(doc.workstation)
     qty, uom = _capacity(doc)
     if expected_uom and uom != expected_uom:
         frappe.throw(f"{workstation}: capacity UOM must be {expected_uom}, not {uom}.")

@@ -23,6 +23,14 @@ def inspect_schema(docs):
             errors.append(f"{name}: duplicate field or invalid field order")
         for field in doc["fields"]:
             kind, target = field["fieldtype"], field.get("options") or ""
+            if name == "Catering Workstation" and field["fieldname"] == "workstation":
+                if kind != "Data" or target or field.get("link_filters"):
+                    errors.append("Catering Workstation requires an independent name")
+            elif field["fieldname"] in ("default_workstation", "workstation"):
+                if kind != "Link" or target != "Catering Workstation":
+                    errors.append(f"{name}: invalid catering station link")
+            if target == "Workstation":
+                errors.append(f"{name}: external workstation link")
             if kind not in ("Link", "Table", "Table MultiSelect"):
                 continue
             links += 1
@@ -33,10 +41,6 @@ def inspect_schema(docs):
                 children.add(target)
                 if not docs.get(target, {}).get("istable"):
                     errors.append(f"{key}: invalid child table {target}")
-            if field["fieldname"] in ("default_workstation", "workstation"):
-                expected = "Workstation" if name == "Catering Workstation" else "Catering Workstation"
-                if target != expected:
-                    errors.append(f"{key}: expected {expected}")
     return dict(doctypes=len(docs), fields=sum(len(d["fields"]) for d in docs.values()),
                 links_and_tables=links, errors=errors,
                 unreferenced_children=sorted(n for n, d in docs.items() if d.get("istable") and n not in children))
@@ -52,6 +56,9 @@ def run():
             errors.append(f"{name}: missing DocType or table")
             continue
         meta = frappe.get_meta(name)
+        for live_field in meta.fields:
+            if live_field.fieldtype == "Link" and live_field.options == "Workstation":
+                errors.append(f"{name}.{live_field.fieldname}: external workstation link")
         columns = set(frappe.db.get_table_columns(name))
         valid = set(meta.get_valid_columns())
         for field in doc["fields"]:
