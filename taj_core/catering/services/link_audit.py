@@ -98,10 +98,10 @@ def run():
     if frappe.db.table_exists("Catering Workstation") and not errors:
         from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
         result["disabled_stations"] = []
-        for row in frappe.get_list("Catering Workstation", fields=["name", "disabled"], limit_page_length=0):
+        for row in frappe.get_list("Catering Workstation", fields=["name", "disabled", "capacity_qty", "capacity_uom"], limit_page_length=0):
             if row.disabled:
                 result["disabled_stations"].append(row.name)
-            else:
+            elif row.capacity_qty or row.capacity_uom:
                 try:
                     get_capacity(row.name)
                 except frappe.ValidationError as exc:

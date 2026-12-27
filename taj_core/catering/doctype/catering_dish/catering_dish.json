@@ -40,6 +40,7 @@
   "default_workstation",
   "recipe_method",
   "workstation_load_qty",
+  "workstation_load_uom",
   "default_temperature",
   "kitchen_col",
   "default_duration_minutes",
@@ -66,7 +67,6 @@
   "show_in_menu_print",
   "purchase_pack_content_uom",
   "issue_conversion_uom",
-  "workstation_load_uom",
   "default_production_profile",
   "batch_rule_section",
   "batch_rule_col",
@@ -348,7 +348,7 @@
    "label": "Recipe Method",
    "options": "Full Batch\nMain Material Output\nTotal Recipe Load",
    "depends_on": "eval:doc.production_mode == \"Batch Cook\"",
-   "description": "Full Batch = whole Kettle recipe (Kabsa). Main Material Output = main ingredient determines final containers (rice recipes). Total Recipe Load = total recipe quantities determine Kettle runs/output (Chicken Rendang legacy parity)."
+   "description": "Full Batch = fixed recipe. Main Material Output = main ingredient determines containers. Total Recipe Load = combined verified material load determines safe runs."
   },
   {
    "fieldname": "default_duration_minutes",
@@ -511,7 +511,7 @@
    "fieldtype": "Float",
    "label": "Base Qty / Output UOM",
    "depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\")",
-   "description": "For simple dishes: base quantity in one output unit. For Total Recipe Load: recipe load represented by one Output UOM (e.g. 7 per Chafing Dish).",
+   "description": "For Total Recipe Load: approved input load represented by one output container. Use measured recipe yield; this is not assumed cooked weight.",
    "mandatory_depends_on": "eval:doc.production_mode == \"Preparation Only\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && doc.recipe_method == \"Total Recipe Load\")"
   },
   {
@@ -674,19 +674,18 @@
    "fieldname": "workstation_load_qty",
    "fieldtype": "Float",
    "label": "Capacity / Run",
-   "hidden": 1,
-   "description": "Capacity per run. For Main Material Output enter Output units/run (e.g. 20 Chafing Dish). For Total Recipe Load enter recipe load/run (e.g. 300).",
-   "read_only": 1,
-   "reqd": 0
+   "description": "Dish-specific capacity (leave both blank to use the station default).",
+   "reqd": 0,
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && !doc.default_production_profile)"
   },
   {
    "fieldname": "workstation_load_uom",
    "fieldtype": "Link",
    "label": "Load UOM",
    "options": "UOM",
-   "hidden": 1,
-   "read_only": 1,
-   "reqd": 0
+   "reqd": 0,
+   "depends_on": "eval:doc.production_mode == \"Heat / Reheat\" || doc.production_mode == \"Cook / Steam\" || (doc.production_mode == \"Batch Cook\" && !doc.default_production_profile)",
+   "description": "Unit of the actual capacity, e.g. Kg or Pouch."
   },
   {
    "fieldname": "default_temperature",

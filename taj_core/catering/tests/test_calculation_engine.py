@@ -131,9 +131,12 @@ def test_chicken_rendang_historical_parity():
     chicken, sauce = result["rows"]
     assert chicken["purchase_display"] == "32 Carton"
     assert chicken["issue_display"] == "32 Carton"
-    assert chicken["batch_display"] == "11 Carton"
-    assert sauce["issue_display"] == "6 Basket -7 Pouch"
-    assert sauce["batch_display"] == "2 Basket -2 Pouch"
+    # Actual capacity-safe full and partial cycles supersede the legacy average.
+    assert result["persons_per_run"] == 1466
+    assert chicken["batch_display"] == "211.104 Kg"
+    assert sauce["issue_display"] == "5 Basket + 25 Pouch"
+    assert sauce["batch_display"] == "2 Basket + 24 Pouch"
+    assert result["cycle_materials"][1]["quantities"] == [88, 88, 9]
 
 
 def test_nasi_putih_main_material_output_parity():

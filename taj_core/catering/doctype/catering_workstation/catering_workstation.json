@@ -25,24 +25,24 @@
   {
    "fieldname": "capacity_qty",
    "fieldtype": "Float",
-   "label": "Capacity / Run",
+   "label": "Default Capacity / Run",
    "in_list_view": 1,
-   "mandatory_depends_on": "eval:!doc.disabled"
+   "description": "Optional legacy fallback when the dish has no specific capacity."
   },
   {
    "fieldname": "capacity_uom",
    "fieldtype": "Link",
    "options": "UOM",
-   "label": "Capacity UOM",
+   "label": "Default Capacity UOM",
    "in_list_view": 1,
-   "mandatory_depends_on": "eval:!doc.disabled"
+   "description": "Optional legacy fallback when the dish has no specific capacity."
   },
   {
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled",
    "default": "0",
-   "description": "Disabled stations cannot be used for new calculations. Set capacity and UOM before enabling."
+   "description": "Disabled stations cannot be used for new calculations."
   }
  ],
  "permissions": [

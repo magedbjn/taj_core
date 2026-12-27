@@ -248,6 +248,8 @@ frappe.ui.form.on("Catering Dish", {
                         <div><b>Workstation:</b><br>${workstation}</div>
                         <div><b>Recipe Method:</b><br>${recipe}</div>
                         <div><b>Runs:</b><br>${runs}</div>
+                        ${data.persons_per_run !== undefined ? `<div><b>Persons / Full Run:</b><br>${fmt_num(data.persons_per_run)}</div>` : ""}
+                        ${data.output_per_full_run != null ? `<div><b>Estimated Output / Full Run:</b><br>${fmt_num(data.output_per_full_run)} ${frappe.utils.escape_html(data.output_uom || "")}</div>` : ""}
                                                 ${data.run_basis ? `<div><b>Run Basis:</b><br>${frappe.utils.escape_html(data.run_basis)}</div>` : ""}
                         ${data.recipe_total_load !== undefined ? `<div><b>Recipe Total Load:</b><br>${fmt_num(data.recipe_total_load)}</div>` : ""}
                         ${data.recipe_load_per_run ? `<div><b>Recipe Load / Run:</b><br>${fmt_num(data.recipe_load_per_run)}</div>` : ""}

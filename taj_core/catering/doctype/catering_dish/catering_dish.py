@@ -375,11 +375,11 @@ class CateringDish(Document):
                 and not self.handling_uom and not flt(self.handling_content_qty)):
             return
 
-        # Central equipment capacity is authoritative; legacy fields are derived.
-        from taj_core.catering.doctype.catering_workstation.catering_workstation import get_capacity
+        # Dish-specific capacity overrides the optional station default.
+        from taj_core.catering.doctype.catering_workstation.catering_workstation import get_dish_capacity
         if mode in {"Heat / Reheat", "Cook / Steam"}:
-            expected = self.handling_uom if mode == "Heat / Reheat" else self.output_uom
-            capacity_qty, capacity_uom = get_capacity(self.default_workstation, expected)
+            expected = self.output_uom if mode == "Cook / Steam" else None
+            capacity_qty, capacity_uom = get_dish_capacity(self, expected)
             if not self.default_workstation:
                 frappe.throw(f"{mode} requires a Workstation.")
             if flt(capacity_qty) <= 0 or not capacity_uom:
@@ -390,8 +390,8 @@ class CateringDish(Document):
                 frappe.throw("Heat / Reheat requires Handling UOM and its content quantity.")
             if self.handling_content_uom != self.serving_uom:
                 frappe.throw("Handling Content UOM must match Serving UOM.")
-            if capacity_uom != self.handling_uom:
-                frappe.throw("For Heat / Reheat, Load UOM must match Handling UOM.")
+            if capacity_uom not in (self.handling_uom, self.serving_uom):
+                frappe.throw("For Heat / Reheat, Capacity UOM must match Serving or Handling UOM.")
 
         if mode == "Batch Cook":
             self._validate_batch_output()
@@ -405,7 +405,7 @@ class CateringDish(Document):
             )
             self.recipe_method = method
             if method in {"Main Material Output", "Total Recipe Load"}:
-                capacity_qty, capacity_uom = get_capacity(self.default_workstation)
+                capacity_qty, capacity_uom = get_dish_capacity(self)
                 if method == "Total Recipe Load":
                     self.output_container_capacity_uom = capacity_uom
             self.batch_policy = "Full Batch Only" if method == "Full Batch" else "Partial Batch Allowed"
@@ -424,11 +424,12 @@ class CateringDish(Document):
             if method == "Total Recipe Load":
                 if not capacity_uom or not math.isfinite(flt(capacity_qty)) or flt(capacity_qty) <= 0:
                     frappe.throw("Total Recipe Load requires a positive capacity and explicit Load UOM.")
+                from taj_core.catering.services.calculation_engine import _verified_recipe_load
                 for material in self.materials or []:
-                    if material.uom != capacity_uom:
-                        factor = flt(material.get("recipe_load_conversion_factor"))
-                        if not math.isfinite(factor) or factor <= 0 or material.get("recipe_load_conversion_uom") != capacity_uom:
-                            frappe.throw("Verified material load conversion is required.")
+                    try:
+                        _verified_recipe_load(material, flt(material.qty), material.uom, capacity_uom)
+                    except ValueError as exc:
+                        frappe.throw(str(exc))
                 if not self.output_uom or flt(self.output_container_capacity_qty) <= 0:
                     frappe.throw("Total Recipe Load requires Output UOM and Recipe Load / Output UOM.")
                 for row in self.materials or []:
