@@ -201,3 +201,22 @@ class TestPurchaseIssueLink(TestCase):
         water = next(r for r in result["rows"] if r["item_code"] == "Water")
         self.assertEqual(Decimal(water["required_stock_qty"]), 300)
         self.assertEqual(Decimal(water["purchase_qty"]), 13)
+
+    def test_fractional_serving_and_reset(self):
+        from decimal import Decimal
+        from taj_core.catering.services.purchase_requirements import preview
+        lines = self.menu_fixture()
+        self.item.stock_uom = self.d.serving_uom = self.d.issue_uom = "Kg"
+        self.item.purchase_uom = "Kg"
+        self.d.serving_qty = 0.5
+        self.d.purchase_rounding = "Exact"
+        for value, expected in ((None, 300), (0.75, 450), (1, 600), (0, 300)):
+            with self.subTest(serving=value):
+                lines[0].serving_qty = value
+                row = engine.calculate_menu_plan("M", 600, "Day 8", "Breakfast")["rows"][0]
+                for key in ("base_demand_qty", "purchase_qty", "issue_qty"):
+                    self.assertEqual(row[key], expected)
+                result = preview([dict(menu="M", period="Day 8", meal="Breakfast", persons=600)])
+                self.assertEqual(result["blockers"], [])
+                self.assertEqual(Decimal(result["rows"][0]["purchase_qty"]), expected)
+                self.assertEqual(self.d.serving_qty, 0.5)
